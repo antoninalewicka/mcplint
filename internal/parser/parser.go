@@ -1,0 +1,63 @@
+// Package parser parses MCP configuration files into a normalized model.
+package parser
+
+import (
+	"encoding/json"
+	"fmt"
+	"maps"
+	"os"
+	"slices"
+)
+
+// Config represents a parsed MCP configuration file.
+type Config struct {
+	Path    string
+	Servers []Server
+}
+
+// Server represents a single MCP server definition.
+type Server struct {
+	Name    string            `json:"-"`
+	Type    string            `json:"type"`
+	Command string            `json:"command"`
+	Args    []string          `json:"args"`
+	Env     map[string]string `json:"env"`
+	URL     string            `json:"url"`
+	Headers map[string]string `json:"headers"`
+	Line    int               `json:"-"`
+}
+
+type rawConfig struct {
+	MCPServers map[string]Server `json:"mcpServers"`
+	Servers    map[string]Server `json:"servers"`
+}
+
+// ParseFile reads and parses an MCP configuration file from disk.
+func ParseFile(path string) (*Config, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, fmt.Errorf("read %s: %w", path, err)
+	}
+	return Parse(path, data)
+}
+
+// Parse parses raw MCP configuration bytes into a deterministic Config.
+func Parse(path string, data []byte) (*Config, error) {
+	var raw rawConfig
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return nil, fmt.Errorf("parse %s: %w", path, err)
+	}
+
+	merged := make(map[string]Server, len(raw.MCPServers)+len(raw.Servers))
+	maps.Copy(merged, raw.MCPServers)
+	maps.Copy(merged, raw.Servers)
+
+	servers := make([]Server, 0, len(merged))
+	for _, name := range slices.Sorted(maps.Keys(merged)) {
+		srv := merged[name]
+		srv.Name = name
+		servers = append(servers, srv)
+	}
+
+	return &Config{Path: path, Servers: servers}, nil
+}
