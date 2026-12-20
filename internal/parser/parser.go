@@ -48,6 +48,8 @@ func Parse(path string, data []byte) (*Config, error) {
 		return nil, fmt.Errorf("parse %s: %w", path, err)
 	}
 
+	lines := serverLines(data)
+
 	merged := make(map[string]Server, len(raw.MCPServers)+len(raw.Servers))
 	maps.Copy(merged, raw.MCPServers)
 	maps.Copy(merged, raw.Servers)
@@ -56,6 +58,7 @@ func Parse(path string, data []byte) (*Config, error) {
 	for _, name := range slices.Sorted(maps.Keys(merged)) {
 		srv := merged[name]
 		srv.Name = name
+		srv.Line = lines[name]
 		servers = append(servers, srv)
 	}
 
