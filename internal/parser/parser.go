@@ -7,6 +7,8 @@ import (
 	"maps"
 	"os"
 	"slices"
+
+	"github.com/antoninalewicka/jsonc"
 )
 
 // Config represents a parsed MCP configuration file.
@@ -41,14 +43,16 @@ func ParseFile(path string) (*Config, error) {
 	return Parse(path, data)
 }
 
-// Parse parses raw MCP configuration bytes into a deterministic Config.
+// Parse parses raw MCP configuration bytes (JSON or JSONC) into a deterministic Config.
 func Parse(path string, data []byte) (*Config, error) {
+	clean := jsonc.ToJSON(data)
+
 	var raw rawConfig
-	if err := json.Unmarshal(data, &raw); err != nil {
+	if err := json.Unmarshal(clean, &raw); err != nil {
 		return nil, fmt.Errorf("parse %s: %w", path, err)
 	}
 
-	lines := serverLines(data)
+	lines := serverLines(clean)
 
 	merged := make(map[string]Server, len(raw.MCPServers)+len(raw.Servers))
 	maps.Copy(merged, raw.MCPServers)
