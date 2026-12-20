@@ -93,3 +93,46 @@ func TestParseServerLines(t *testing.T) {
 		t.Errorf("remote: got name=%q line=%d, want remote line=6", cfg.Servers[1].Name, cfg.Servers[1].Line)
 	}
 }
+
+func TestParseJSONC(t *testing.T) {
+	input := `{
+  // VS Code inputs section
+  "inputs": [
+    {"id": "api-key", "type": "promptString"},
+  ],
+  /* Multi-line
+     block comment */
+  "servers": {
+    "remote": {
+      "url": "https://example.com/v1//mcp", // keep URL intact
+      "headers": {"X-Note": "/* not a comment */",},
+    },
+    "local": {
+      "command": "npx",
+      "args": ["-y", "mcp-pkg",],
+    },
+  },
+}`
+
+	cfg, err := Parse(".vscode/mcp.json", []byte(input))
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(cfg.Servers) != 2 {
+		t.Fatalf("got %d servers, want 2", len(cfg.Servers))
+	}
+
+	local, remote := cfg.Servers[0], cfg.Servers[1]
+	if local.Name != "local" || local.Line != 13 {
+		t.Errorf("local: got name=%q line=%d, want local line=13", local.Name, local.Line)
+	}
+	if remote.Name != "remote" || remote.Line != 9 {
+		t.Errorf("remote: got name=%q line=%d, want remote line=9", remote.Name, remote.Line)
+	}
+	if remote.URL != "https://example.com/v1//mcp" {
+		t.Errorf("remote URL corrupted: %q", remote.URL)
+	}
+	if remote.Headers["X-Note"] != "/* not a comment */" {
+		t.Errorf("remote header corrupted: %q", remote.Headers["X-Note"])
+	}
+}
