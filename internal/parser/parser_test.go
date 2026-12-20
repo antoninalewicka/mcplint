@@ -61,3 +61,35 @@ func TestParseFile(t *testing.T) {
 		t.Fatalf("unexpected config: %+v", cfg)
 	}
 }
+
+func TestParseServerLines(t *testing.T) {
+	input := `{
+  "inputs": [
+    {"id": "api-key", "type": "promptString"}
+  ],
+  "servers": {
+    "remote": {
+      "url": "https://example.com/mcp"
+    },
+    "local": {
+      "command": "npx",
+      "args": ["-y", "mcp-pkg"]
+    }
+  }
+}`
+
+	cfg, err := Parse(".vscode/mcp.json", []byte(input))
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(cfg.Servers) != 2 {
+		t.Fatalf("got %d servers, want 2", len(cfg.Servers))
+	}
+
+	if cfg.Servers[0].Name != "local" || cfg.Servers[0].Line != 9 {
+		t.Errorf("local: got name=%q line=%d, want local line=9", cfg.Servers[0].Name, cfg.Servers[0].Line)
+	}
+	if cfg.Servers[1].Name != "remote" || cfg.Servers[1].Line != 6 {
+		t.Errorf("remote: got name=%q line=%d, want remote line=6", cfg.Servers[1].Name, cfg.Servers[1].Line)
+	}
+}
