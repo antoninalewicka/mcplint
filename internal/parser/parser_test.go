@@ -1,0 +1,63 @@
+package parser
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func TestParseMCPServers(t *testing.T) {
+	input := `{
+		"mcpServers": {
+			"zeta": {"command": "npx", "args": ["-y", "pkg"], "env": {"TOKEN": "abc"}},
+			"alpha": {"url": "https://example.com/mcp", "headers": {"Authorization": "Bearer x"}}
+		}
+	}`
+
+	cfg, err := Parse(".mcp.json", []byte(input))
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(cfg.Servers) != 2 {
+		t.Fatalf("got %d servers, want 2", len(cfg.Servers))
+	}
+	if cfg.Servers[0].Name != "alpha" || cfg.Servers[0].URL != "https://example.com/mcp" {
+		t.Errorf("unexpected first server: %+v", cfg.Servers[0])
+	}
+	if cfg.Servers[1].Name != "zeta" || cfg.Servers[1].Command != "npx" {
+		t.Errorf("unexpected second server: %+v", cfg.Servers[1])
+	}
+}
+
+func TestParseVSCodeServers(t *testing.T) {
+	input := `{"servers": {"local": {"type": "stdio", "command": "uvx", "args": ["mcp-server"]}}}`
+
+	cfg, err := Parse(".vscode/mcp.json", []byte(input))
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(cfg.Servers) != 1 || cfg.Servers[0].Name != "local" || cfg.Servers[0].Type != "stdio" {
+		t.Fatalf("unexpected servers: %+v", cfg.Servers)
+	}
+}
+
+func TestParseInvalidJSON(t *testing.T) {
+	if _, err := Parse("bad.json", []byte(`{invalid`)); err == nil {
+		t.Fatal("expected error for invalid JSON, got nil")
+	}
+}
+
+func TestParseFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "mcp.json")
+	if err := os.WriteFile(path, []byte(`{"mcpServers":{"s1":{"command":"node"}}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	cfg, err := ParseFile(path)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if cfg.Path != path || len(cfg.Servers) != 1 || cfg.Servers[0].Name != "s1" {
+		t.Fatalf("unexpected config: %+v", cfg)
+	}
+}
