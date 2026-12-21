@@ -68,3 +68,26 @@ func TestSeverityRank(t *testing.T) {
 			SeverityError.Rank(), SeverityWarning.Rank(), SeverityInfo.Rank())
 	}
 }
+
+func TestAll(t *testing.T) {
+	all := All()
+	wantIDs := []string{
+		"MCP001", "MCP002", "MCP003",
+		"MCP004", "MCP005", "MCP006",
+		"MCP007", "MCP008", "MCP009",
+	}
+	if len(all) != len(wantIDs) {
+		t.Fatalf("got %d rules, want %d", len(all), len(wantIDs))
+	}
+	for i, rule := range all {
+		if rule.ID() != wantIDs[i] {
+			t.Errorf("rule[%d].ID() = %q, want %q", i, rule.ID(), wantIDs[i])
+		}
+		if rule.DefaultSeverity().Rank() == 0 {
+			t.Errorf("rule %s has invalid default severity %q", rule.ID(), rule.DefaultSeverity())
+		}
+		if rule.Description() == "" {
+			t.Errorf("rule %s has empty description", rule.ID())
+		}
+	}
+}
