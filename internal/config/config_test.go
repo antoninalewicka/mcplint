@@ -104,3 +104,30 @@ func TestIsIgnored(t *testing.T) {
 		t.Error("nil config should not ignore rules")
 	}
 }
+
+func TestIsHostAllowed(t *testing.T) {
+	cfg := &Config{
+		AllowedHosts: []string{
+			"internal.corp.local",
+			"*.company.internal",
+		},
+	}
+
+	if !cfg.IsHostAllowed("INTERNAL.CORP.LOCAL") {
+		t.Error("expected exact host match (case-insensitive)")
+	}
+	if !cfg.IsHostAllowed("mcp.company.internal") {
+		t.Error("expected wildcard host match")
+	}
+	if cfg.IsHostAllowed("company.internal") {
+		t.Error("wildcard *.company.internal should not match apex domain")
+	}
+	if cfg.IsHostAllowed("evil.com") {
+		t.Error("unexpected allowed host")
+	}
+
+	var nilCfg *Config
+	if nilCfg.IsHostAllowed("internal.corp.local") {
+		t.Error("nil config should not allow hosts")
+	}
+}

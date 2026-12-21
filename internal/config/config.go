@@ -71,6 +71,31 @@ func (c *Config) IsIgnored(ruleID, file, server string) bool {
 	return false
 }
 
+// IsHostAllowed reports whether host matches any configured allowed_hosts entry.
+func (c *Config) IsHostAllowed(host string) bool {
+	if c == nil || host == "" {
+		return false
+	}
+	h := strings.ToLower(strings.TrimSuffix(host, "."))
+	for _, entry := range c.AllowedHosts {
+		p := strings.ToLower(strings.TrimSuffix(strings.TrimSpace(entry), "."))
+		if p == "" {
+			continue
+		}
+		if strings.HasPrefix(p, "*.") {
+			suffix := p[1:] // keeps leading dot, e.g. ".corp.internal"
+			if strings.HasSuffix(h, suffix) && len(h) > len(suffix) {
+				return true
+			}
+			continue
+		}
+		if h == p {
+			return true
+		}
+	}
+	return false
+}
+
 func containsRule(list []string, ruleID string) bool {
 	for _, item := range list {
 		if strings.EqualFold(strings.TrimSpace(item), ruleID) {
