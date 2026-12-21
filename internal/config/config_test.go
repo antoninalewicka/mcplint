@@ -67,3 +67,40 @@ func TestLoadFile(t *testing.T) {
 		t.Errorf("unexpected ignore from file: %v", cfg.Ignore)
 	}
 }
+
+func TestIsIgnored(t *testing.T) {
+	cfg := &Config{
+		Ignore: []string{"MCP008"},
+		Servers: map[string]RuleOverride{
+			"dev-api": {Ignore: []string{"mcp004"}},
+		},
+		Files: map[string]RuleOverride{
+			"examples/*.json": {Ignore: []string{"MCP001"}},
+			"*.local.json":    {Ignore: []string{"MCP003"}},
+		},
+	}
+
+	if !cfg.IsIgnored("MCP008", ".mcp.json", "any") {
+		t.Error("expected global ignore for MCP008")
+	}
+	if !cfg.IsIgnored("MCP004", ".mcp.json", "dev-api") {
+		t.Error("expected case-insensitive server ignore for MCP004 on dev-api")
+	}
+	if cfg.IsIgnored("MCP004", ".mcp.json", "prod-api") {
+		t.Error("did not expect MCP004 ignored on prod-api")
+	}
+	if !cfg.IsIgnored("MCP001", "examples/insecure.json", "any") {
+		t.Error("expected file glob ignore for MCP001")
+	}
+	if !cfg.IsIgnored("MCP003", "dir/dev.local.json", "any") {
+		t.Error("expected basename glob ignore for MCP003")
+	}
+	if cfg.IsIgnored("MCP002", ".mcp.json", "dev-api") {
+		t.Error("did not expect MCP002 to be ignored")
+	}
+
+	var nilCfg *Config
+	if nilCfg.IsIgnored("MCP001", ".mcp.json", "srv") {
+		t.Error("nil config should not ignore rules")
+	}
+}
