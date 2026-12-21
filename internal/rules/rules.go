@@ -3,8 +3,10 @@ package rules
 
 import (
 	"cmp"
+	"net/url"
 	"slices"
 
+	"github.com/antoninalewicka/mcplint/internal/config"
 	"github.com/antoninalewicka/mcplint/internal/parser"
 )
 
@@ -56,11 +58,18 @@ type Rule interface {
 // Runner executes a set of rules against parsed MCP configurations.
 type Runner struct {
 	rules []Rule
+	cfg   *config.Config
 }
 
 // NewRunner creates a Runner with the provided rules.
 func NewRunner(rules ...Rule) *Runner {
 	return &Runner{rules: append([]Rule(nil), rules...)}
+}
+
+// WithConfig attaches an optional .mcplint.yaml configuration used to filter findings.
+func (r *Runner) WithConfig(cfg *config.Config) *Runner {
+	r.cfg = cfg
+	return r
 }
 
 // Rules returns a copy of the registered rules.
@@ -74,6 +83,8 @@ func (r *Runner) Run(cfg *parser.Config) []Finding {
 		return nil
 	}
 
+	hosts := serverHosts(cfg)
+
 	var out []Finding
 	for _, rule := range r.rules {
 		for _, f := range rule.Check(cfg) {
@@ -85,6 +96,9 @@ func (r *Runner) Run(cfg *parser.Config) []Finding {
 			}
 			if f.File == "" {
 				f.File = cfg.Path
+			}
+			if r.isSuppressed(f, hosts[f.Server]) {
+				continue
 			}
 			out = append(out, f)
 		}
@@ -101,6 +115,32 @@ func (r *Runner) Run(cfg *parser.Config) []Finding {
 	})
 
 	return out
+}
+
+func (r *Runner) isSuppressed(f Finding, host string) bool {
+	if r.cfg == nil {
+		return false
+	}
+	if r.cfg.IsIgnored(f.RuleID, f.File, f.Server) {
+		return true
+	}
+	if (f.RuleID == "MCP004" || f.RuleID == "MCP008") && r.cfg.IsHostAllowed(host) {
+		return true
+	}
+	return false
+}
+
+func serverHosts(cfg *parser.Config) map[string]string {
+	hosts := make(map[string]string, len(cfg.Servers))
+	for _, srv := range cfg.Servers {
+		if srv.URL == "" {
+			continue
+		}
+		if u, err := url.Parse(srv.URL); err == nil && u.Hostname() != "" {
+			hosts[srv.Name] = u.Hostname()
+		}
+	}
+	return hosts
 }
 
 // All returns the full set of built-in security rules in ID order.

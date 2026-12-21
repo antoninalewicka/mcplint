@@ -3,6 +3,7 @@ package rules
 import (
 	"testing"
 
+	"github.com/antoninalewicka/mcplint/internal/config"
 	"github.com/antoninalewicka/mcplint/internal/parser"
 )
 
@@ -89,5 +90,40 @@ func TestAll(t *testing.T) {
 		if rule.Description() == "" {
 			t.Errorf("rule %s has empty description", rule.ID())
 		}
+	}
+}
+
+func TestRunnerWithConfigFiltering(t *testing.T) {
+	lintCfg := &config.Config{
+		Ignore:       []string{"MCP009"},
+		AllowedHosts: []string{"*.corp.internal"},
+		Servers: map[string]config.RuleOverride{
+			"legacy": {Ignore: []string{"MCP001"}},
+		},
+		Files: map[string]config.RuleOverride{
+			"examples/*.json": {Ignore: []string{"MCP006"}},
+		},
+	}
+
+	mcpCfg := &parser.Config{
+		Path: "examples/dev.json",
+		Servers: []parser.Server{
+			{Name: "legacy", Command: "npx", Args: []string{"-y", "@scope/pkg"}, Line: 3},
+			{Name: "shell", Command: "sh", Args: []string{"-c", "echo hi"}, Line: 6},
+			{Name: "fs", Command: "mcp-fs", Args: []string{"/"}, Line: 9},
+			{Name: "corp-http", URL: "http://mcp.corp.internal:8080", Line: 12},
+			{Name: "corp-https", URL: "https://api.corp.internal/mcp", Line: 15},
+			// Cloud metadata must not be bypassed by allowed_hosts.
+			{Name: "imds", URL: "http://metadata.google.internal/computeMetadata/v1/", Line: 18},
+		},
+	}
+
+	// Only imds should remain (MCP004 + MCP005), because metadata.google.internal is not *.corp.internal
+	// and MCP005 is never bypassed by allowed_hosts.
+	lintCfg.AllowedHosts = append(lintCfg.AllowedHosts, "metadata.google.internal")
+
+	got := NewRunner(All()...).WithConfig(lintCfg).Run(mcpCfg)
+	if len(got) != 1 || got[0].RuleID != "MCP005" || got[0].Server != "imds" {
+		t.Fatalf("got %+v, want single MCP005 finding on imds", got)
 	}
 }
