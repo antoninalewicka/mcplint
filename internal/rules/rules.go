@@ -102,3 +102,18 @@ func (r *Runner) Run(cfg *parser.Config) []Finding {
 
 	return out
 }
+
+// All returns the full set of built-in security rules in ID order.
+func All() []Rule {
+	return []Rule{
+		MCP001{},
+		MCP002{},
+		MCP003{},
+		MCP004{},
+		MCP005{},
+		MCP006{},
+		MCP007{},
+		MCP008{},
+		MCP009{},
+	}
+}
