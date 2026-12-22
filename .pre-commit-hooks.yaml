@@ -1,0 +1,7 @@
+- id: mcplint
+  name: mcplint
+  description: Security linter for MCP configuration files (.mcp.json, mcp.json, claude_desktop_config.json)
+  entry: mcplint
+  language: golang
+  files: '(^|/)(\.?mcp\.json|.*\.mcp\.json|claude_desktop_config\.json)$'
+  types: [file]
