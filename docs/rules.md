@@ -119,3 +119,107 @@ Good:
   }
 }
 ```
+
+---
+
+## MCP004
+
+**Unencrypted `http://` URL for a remote MCP server** (`error`)
+
+Plain `http://` sends auth headers, tool inputs, and responses in cleartext. Anyone on the network path can read tokens or modify tool responses. Local addresses (`localhost`, `127.0.0.1`, `[::1]`) are allowed.
+
+Use `https://`. If you have a trusted internal host that only speaks HTTP, add it to `allow_hosts` in `.mcplint.yaml`.
+
+Bad:
+
+```json
+{
+  "mcpServers": {
+    "remote": {
+      "url": "http://mcp.example.com/sse"
+    }
+  }
+}
+```
+
+Good:
+
+```json
+{
+  "mcpServers": {
+    "remote": {
+      "url": "https://mcp.example.com/sse"
+    }
+  }
+}
+```
+
+---
+
+## MCP005
+
+**Cloud metadata endpoint reference** (`error`)
+
+Addresses like `169.254.169.254`, `fd00:ec2::254`, and `metadata.google.internal` expose cloud instance metadata. On EC2, GCE, cloud IDEs, or CI runners, querying them can return temporary IAM tokens for the host.
+
+Remove metadata addresses from server URLs, arguments, and environment variables.
+
+Bad:
+
+```json
+{
+  "mcpServers": {
+    "meta": {
+      "url": "http://169.254.169.254/latest/meta-data/"
+    }
+  }
+}
+```
+
+Good:
+
+```json
+{
+  "mcpServers": {
+    "api": {
+      "url": "https://mcp.example.com/sse"
+    }
+  }
+}
+```
+
+---
+
+## MCP006
+
+**Overly broad filesystem path in server arguments** (`error`)
+
+Passing `/`, `~`, `$HOME`, or `C:\` to an MCP server gives it access to the entire disk or home directory, including `~/.ssh`, `~/.aws`, `~/.kube`, and `.env` files. A prompt injection in a repo or web page can make the model read those files.
+
+Scope the server to a specific project directory such as `./workspace` or `./src`.
+
+Bad:
+
+```json
+{
+  "mcpServers": {
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem@2026.1.14", "~"]
+    }
+  }
+}
+```
+
+Good:
+
+```json
+{
+  "mcpServers": {
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem@2026.1.14", "./workspace"]
+    }
+  }
+}
+```
