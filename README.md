@@ -92,3 +92,73 @@ Exit codes:
 - `0` - no findings at or above `--fail-on`
 - `1` - one or more findings at or above `--fail-on`
 - `2` - invalid flags, unreadable config, or invalid JSON/JSONC input
+
+## pre-commit
+
+Add `mcplint` to `.pre-commit-config.yaml`:
+
+```yaml
+repos:
+  - repo: https://github.com/antoninalewicka/mcplint
+    rev: v1.0.0
+    hooks:
+      - id: mcplint
+```
+
+Pass extra flags via `args` (for example `args: ["--fail-on=warning"]`).
+
+## GitHub Actions (SARIF)
+
+Upload findings directly to GitHub Code Scanning:
+
+```yaml
+name: MCP Security Lint
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  mcplint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+      - run: go install github.com/antoninalewicka/mcplint/cmd/mcplint@latest
+      - run: mcplint --format sarif --fail-on never . > mcplint.sarif
+      - uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: mcplint.sarif
+```
+
+## Configuration (`.mcplint.yaml`)
+
+Create `.mcplint.yaml` in the repository root (or pass `--config <path>`) to suppress specific rules or allow trusted hosts:
+
+```yaml
+# Ignore rules globally
+ignore:
+  - MCP009
+
+# Ignore rules for specific servers or file globs
+rules:
+  MCP008:
+    ignore_servers:
+      - internal-oauth-server
+    ignore_files:
+      - "examples/*.mcp.json"
+
+# Allow internal hosts for MCP004 (http) and MCP008 (unauthenticated https).
+# Cloud metadata endpoints (MCP005) are never bypassed by allowed_hosts.
+allowed_hosts:
+  - mcp.corp.internal
+  - "*.corp.local"
+```
+
+## License
+
+[MIT](LICENSE)
