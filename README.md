@@ -8,6 +8,8 @@ Static security linter and `pre-commit` hook for MCP configuration files (`.mcp.
 
 Written in Go. Supports JSON and JSONC (comments and trailing commas), runs offline with no external services, and outputs plain text, JSON, or SARIF 2.1.0.
 
+![mcplint demo](docs/demo.gif)
+
 ## What it catches
 
 - Unpinned `npx`, `uvx`, `bunx`, and Docker/Podman images (`:latest` or untagged)
