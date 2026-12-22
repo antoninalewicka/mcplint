@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/antoninalewicka/mcplint/internal/config"
+	"github.com/antoninalewicka/mcplint/internal/discover"
 	"github.com/antoninalewicka/mcplint/internal/format"
 	"github.com/antoninalewicka/mcplint/internal/parser"
 	"github.com/antoninalewicka/mcplint/internal/rules"
@@ -40,7 +41,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	)
 
 	fs.Usage = func() {
-		_, _ = fmt.Fprintln(stderr, "Usage: mcplint [flags] <file> [file...]")
+		_, _ = fmt.Fprintln(stderr, "Usage: mcplint [flags] [file|dir ...]")
 		fs.PrintDefaults()
 	}
 
@@ -70,10 +71,9 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return exitError
 	}
 
-	files := fs.Args()
-	if len(files) == 0 {
-		_, _ = fmt.Fprintln(stderr, "mcplint: no input files specified")
-		fs.Usage()
+	files, err := discover.Find(fs.Args())
+	if err != nil {
+		_, _ = fmt.Fprintf(stderr, "mcplint: %v\n", err)
 		return exitError
 	}
 

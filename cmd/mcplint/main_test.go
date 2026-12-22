@@ -30,7 +30,7 @@ func TestRunVersionAndErrors(t *testing.T) {
 	}
 
 	cases := [][]string{
-		{},
+		{"--unknown-flag"},
 		{"--format", "xml", "a.json"},
 		{"--fail-on", "critical", "a.json"},
 		{"--config", "/nonexistent/.mcplint.yaml", "a.json"},
@@ -121,5 +121,29 @@ func TestRunConfigAndFailOnWarning(t *testing.T) {
 	stdout.Reset()
 	if code := run([]string{"--config", cfgFile, "--fail-on", "warning", mcpFile}, &stdout, &stderr); code != exitOK {
 		t.Fatalf("allowed host exit = %d, want 0 (stdout=%q)", code, stdout.String())
+	}
+}
+
+func TestRunDirectoryDiscovery(t *testing.T) {
+	dir := t.TempDir()
+	vscodeDir := filepath.Join(dir, ".vscode")
+	if err := os.MkdirAll(vscodeDir, 0o755); err != nil {
+		t.Fatalf("mkdir .vscode: %v", err)
+	}
+	writeTempFile(t, vscodeDir, "mcp.json", `{
+		"servers": {
+			"fs": {
+				"command": "npx",
+				"args": ["-y", "@modelcontextprotocol/server-filesystem"]
+			}
+		}
+	}`)
+
+	var stdout, stderr bytes.Buffer
+	if code := run([]string{dir}, &stdout, &stderr); code != exitFindings {
+		t.Fatalf("directory scan exit = %d, want 1 (stdout=%q stderr=%q)", code, stdout.String(), stderr.String())
+	}
+	if !strings.Contains(stdout.String(), "MCP001") {
+		t.Errorf("expected MCP001 in output, got %q", stdout.String())
 	}
 }
