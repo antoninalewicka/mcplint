@@ -1,0 +1,121 @@
+# Rules
+
+## Severity
+
+- **`error`** - exits with code `1` by default (`--fail-on error`). Used for issues that are rarely intentional.
+- **`warning`** - printed in output, exits with code `1` only when `--fail-on warning` is set. Used for patterns that can be valid in some setups (for example, an internal server behind a VPN).
+
+---
+
+## MCP001
+
+**Unpinned `npx`, `uvx`, or `bunx` package** (`error`)
+
+Running `npx -y <pkg>`, `uvx <pkg>`, or `bunx <pkg>` without a version pulls whatever is currently latest on npm or PyPI every time the MCP client starts. If the package is taken over, the next start runs the malicious release locally.
+
+Pin an exact version (`@x.y.z` for npm/bun, `==x.y.z` for `uvx`).
+
+Bad:
+
+```json
+{
+  "mcpServers": {
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "./workspace"]
+    }
+  }
+}
+```
+
+Good:
+
+```json
+{
+  "mcpServers": {
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem@2026.1.14", "./workspace"]
+    }
+  }
+}
+```
+
+---
+
+## MCP002
+
+**Unpinned Docker or Podman image** (`error`)
+
+Container images without a tag or with `:latest` can change silently between runs. A pushed or compromised image gets pulled automatically on the next start.
+
+Pin a specific version tag, or an immutable `@sha256:...` digest.
+
+Bad:
+
+```json
+{
+  "mcpServers": {
+    "github": {
+      "command": "docker",
+      "args": ["run", "-i", "--rm", "ghcr.io/github/github-mcp-server:latest"]
+    }
+  }
+}
+```
+
+Good:
+
+```json
+{
+  "mcpServers": {
+    "github": {
+      "command": "docker",
+      "args": [
+        "run", "-i", "--rm",
+        "ghcr.io/github/github-mcp-server@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+      ]
+    }
+  }
+}
+```
+
+---
+
+## MCP003
+
+**Hardcoded secret in `env` or `headers`** (`error`)
+
+MCP configs like `.mcp.json` and `.vscode/mcp.json` are often committed to Git. Literal API keys, bearer tokens, or passwords in `env` or `headers` end up in repository history.
+
+Use environment variables (`${VAR}`) or editor input prompts (`${input:...}`) instead.
+
+Bad:
+
+```json
+{
+  "mcpServers": {
+    "api": {
+      "url": "https://mcp.example.com/sse",
+      "headers": {
+        "Authorization": "Bearer example-hardcoded-token-1234567890"
+      }
+    }
+  }
+}
+```
+
+Good:
+
+```json
+{
+  "mcpServers": {
+    "api": {
+      "url": "https://mcp.example.com/sse",
+      "headers": {
+        "Authorization": "Bearer ${input:mcp_api_token}"
+      }
+    }
+  }
+}
+```
