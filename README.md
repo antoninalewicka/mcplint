@@ -58,3 +58,37 @@ examples/insecure.mcp.json:21  error    MCP005  [cloud-meta] server "cloud-meta"
 
 Found 11 issues (9 errors, 2 warnings)
 ```
+
+## Rules
+
+| Rule | Severity | Description |
+| --- | --- | --- |
+| `MCP001` | `error` | Unpinned `npx`, `uvx`, or `bunx` package (missing exact version) |
+| `MCP002` | `error` | Unpinned Docker/Podman image (`:latest` or missing tag/digest) |
+| `MCP003` | `error` | Hardcoded secret in `env` or `headers` (allows `${ENV}` and `${input:...}`) |
+| `MCP004` | `error` | Unencrypted `http://` URL for a remote MCP server (localhost allowed) |
+| `MCP005` | `error` | Cloud metadata endpoint reference (`169.254.169.254`, `fd00:ec2::254`, `metadata.google.internal`) |
+| `MCP006` | `error` | Overly broad filesystem path in server arguments (`/`, `~`, `$HOME`, `C:\`) |
+| `MCP007` | `error` | Dangerous execution flags (`--privileged`, `--allow-all`, `--no-sandbox`, `-v /:/...`) |
+| `MCP008` | `warning` | Remote `https://` MCP server without authentication headers |
+| `MCP009` | `warning` | Shell wrapper invocation (`sh -c`, `bash -c`, `cmd /c`, `powershell -Command`) |
+
+## CLI Usage
+
+```text
+mcplint [flags] [file|dir ...]
+```
+
+| Flag | Default | Description |
+| --- | --- | --- |
+| `--format` | `text` | Output format: `text`, `json`, or `sarif` |
+| `--config` | `.mcplint.yaml` | Path to config file (auto-loaded from working directory if present) |
+| `--fail-on` | `error` | Minimum severity that triggers exit code `1`: `error`, `warning`, `info`, `never` |
+| `--no-color` | `false` | Disable ANSI colors in `text` output (also respects `NO_COLOR`) |
+| `--version` | `false` | Print version and exit |
+
+Exit codes:
+
+- `0` - no findings at or above `--fail-on`
+- `1` - one or more findings at or above `--fail-on`
+- `2` - invalid flags, unreadable config, or invalid JSON/JSONC input
