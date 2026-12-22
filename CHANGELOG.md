@@ -1,0 +1,34 @@
+# Changelog
+
+## 1.0.0 (2026-12-22)
+
+
+### Features
+
+* add pre-commit hook manifest and example MCP configs ([3095d40](https://github.com/antoninalewicka/mcplint/commit/3095d40cf2884ad14216c8a351ba7d855e8bf85a))
+* **cli:** add mcplint CLI entrypoint with format, config, and fail-on flags ([a6e9fb7](https://github.com/antoninalewicka/mcplint/commit/a6e9fb7043f774ec3b2bb5f4dc176b8038656336))
+* **config:** add .mcplint.yaml parser and matching helpers ([515f5f3](https://github.com/antoninalewicka/mcplint/commit/515f5f381fc31391256c13b51d58f99104a54e41))
+* **discover:** add automatic MCP config file discovery for CLI targets ([4f06448](https://github.com/antoninalewicka/mcplint/commit/4f0644825209e9c7a968e023579d4b8eb841dadf))
+* **format:** add human-readable text output formatter ([85bff7f](https://github.com/antoninalewicka/mcplint/commit/85bff7f0f18fdadce78f71cc65182aadb313f550))
+* **format:** add JSON output formatter ([9bc7e7d](https://github.com/antoninalewicka/mcplint/commit/9bc7e7d1404f5ec83feb3c8e8b893b5ab56caa25))
+* **format:** add SARIF 2.1.0 output formatter ([39cc8ca](https://github.com/antoninalewicka/mcplint/commit/39cc8ca38d46ad8b7c7773e2ae1ce8ae1954ecba))
+* **parser:** add MCP config model and basic JSON parser ([19c8f9e](https://github.com/antoninalewicka/mcplint/commit/19c8f9e691370471e385c34cefa67e6d17fb14d5))
+* **parser:** support JSONC input ([4c345df](https://github.com/antoninalewicka/mcplint/commit/4c345df8de31ddacb907a1c57f172fbde840fd75))
+* **parser:** track 1-based line numbers for server definitions ([a644fca](https://github.com/antoninalewicka/mcplint/commit/a644fcadc1d7e9a8b44f5ea888895501489624c6))
+* **rules:** add All() registry for built-in rules ([29dcafa](https://github.com/antoninalewicka/mcplint/commit/29dcafae9f29319f5eb7288aa4d0911052f4473f))
+* **rules:** add MCP001 rule for unpinned npx/uvx/bunx packages ([6e96e98](https://github.com/antoninalewicka/mcplint/commit/6e96e98a3f4c18cfd33213833eb1a1e05dfa3ee7))
+* **rules:** add MCP002 rule for unpinned Docker/Podman images ([6cd4a7e](https://github.com/antoninalewicka/mcplint/commit/6cd4a7e4a21c69d61e70511af378af5d494ba5e1))
+* **rules:** add MCP003 rule for hardcoded secrets in env and headers ([03b5cb2](https://github.com/antoninalewicka/mcplint/commit/03b5cb258f2b991af9a913eeb3c48db4c6a077af))
+* **rules:** add MCP004 rule for unencrypted remote http:// URLs ([d823237](https://github.com/antoninalewicka/mcplint/commit/d823237d8778701eca7801c88883713a92183a4b))
+* **rules:** add MCP005 rule for cloud metadata endpoints ([6cee2bd](https://github.com/antoninalewicka/mcplint/commit/6cee2bd62044467aaf8b9d0038c8dfada48d174d))
+* **rules:** add MCP006 rule for overly broad filesystem paths ([1e59408](https://github.com/antoninalewicka/mcplint/commit/1e594082023ac732dc4bc3bd59cd914bd1702561))
+* **rules:** add MCP007 rule for dangerous execution flags and root volume mounts ([e4c550d](https://github.com/antoninalewicka/mcplint/commit/e4c550dac6cc5816d83ae864ea111dbecd471c33))
+* **rules:** add MCP008 warning rule for remote https:// servers without auth headers ([1a7292b](https://github.com/antoninalewicka/mcplint/commit/1a7292bdde001db24ceb84d6486b2b7fceaee33d))
+* **rules:** add MCP009 shell wrapper detection rule ([cff9744](https://github.com/antoninalewicka/mcplint/commit/cff97446312bd0d79c6dcebe3ed3b26bf39b6cb3))
+* **rules:** add Rule interface, Finding model and deterministic Runner ([1a7aeb7](https://github.com/antoninalewicka/mcplint/commit/1a7aeb76b044e008c7b484d9859797786ed7d46a))
+* **rules:** filter runner findings using .mcplint.yaml config ([a36dc1d](https://github.com/antoninalewicka/mcplint/commit/a36dc1d99c048430549b85a58b05f240ac989c4f))
+
+
+### Documentation
+
+* add terminal demo GIF to README ([503f392](https://github.com/antoninalewicka/mcplint/commit/503f392157b95a1ff77b467db2ec015c580ad075))
