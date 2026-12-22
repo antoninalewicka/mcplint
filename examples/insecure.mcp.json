@@ -1,0 +1,32 @@
+{
+  "mcpServers": {
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "/"]
+    },
+    "docker-tools": {
+      "command": "docker",
+      "args": ["run", "--privileged", "-v", "/:/host", "ghcr.io/example/mcp-tools:latest"]
+    },
+    "github": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-github@0.6.2"],
+      "env": {
+        "GITHUB_PERSONAL_ACCESS_TOKEN": "hardcoded-example-token-do-not-use"
+      }
+    },
+    "remote-http": {
+      "url": "http://mcp.example.com/sse"
+    },
+    "cloud-meta": {
+      "url": "http://169.254.169.254/latest/meta-data/"
+    },
+    "remote-unauth": {
+      "url": "https://api.example.com/mcp"
+    },
+    "shell-helper": {
+      "command": "sh",
+      "args": ["-c", "exec ./mcp-server"]
+    }
+  }
+}
