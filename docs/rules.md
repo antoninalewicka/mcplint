@@ -223,3 +223,112 @@ Good:
   }
 }
 ```
+
+---
+
+## MCP007
+
+**Dangerous execution flags** (`error`)
+
+Flags like `--privileged`, `--allow-all`, `--no-sandbox`, or mounting the host root (`-v /:/host`) disable container or runtime isolation. If the MCP server has a bug or gets tricked via prompt injection, it can reach the host OS.
+
+Drop the privileged flags and mount only the specific directory the server needs (read-only with `:ro` when possible).
+
+Bad:
+
+```json
+{
+  "mcpServers": {
+    "docker-tools": {
+      "command": "docker",
+      "args": ["run", "-i", "--rm", "--privileged", "-v", "/:/host", "ghcr.io/example/mcp:1.2.0"]
+    }
+  }
+}
+```
+
+Good:
+
+```json
+{
+  "mcpServers": {
+    "docker-tools": {
+      "command": "docker",
+      "args": ["run", "-i", "--rm", "-v", "./workspace:/workspace:ro", "ghcr.io/example/mcp:1.2.0"]
+    }
+  }
+}
+```
+
+---
+
+## MCP008
+
+**Remote `https://` MCP server without authentication headers** (`warning`)
+
+A remote `https://` endpoint with no `headers` block (or no auth header) is either unauthenticated or relies on implicit network trust. This is a `warning` rather than an `error` because public read-only servers or VPN-only internal endpoints can be intentional.
+
+Add an authentication header referencing an env var or input prompt, or ignore `MCP008` for that server in `.mcplint.yaml`.
+
+Bad:
+
+```json
+{
+  "mcpServers": {
+    "docs": {
+      "url": "https://mcp.example.com/sse"
+    }
+  }
+}
+```
+
+Good:
+
+```json
+{
+  "mcpServers": {
+    "docs": {
+      "url": "https://mcp.example.com/sse",
+      "headers": {
+        "Authorization": "Bearer ${MCP_DOCS_TOKEN}"
+      }
+    }
+  }
+}
+```
+
+---
+
+## MCP009
+
+**Shell wrapper invocation** (`warning`)
+
+Starting a server through `sh -c`, `bash -c`, `cmd /c`, or `powershell -Command` runs an arbitrary shell command string instead of a single binary. That hides the actual executable from static checks and makes it easy to chain commands like `curl ... | sh` or read secrets into environment variables.
+
+Invoke the server binary directly with `command` and `args`. This is a `warning` because local dev setups occasionally need a shell wrapper to load a version manager or environment.
+
+Bad:
+
+```json
+{
+  "mcpServers": {
+    "custom": {
+      "command": "bash",
+      "args": ["-c", "npx -y @example/mcp-server@1.0.0"]
+    }
+  }
+}
+```
+
+Good:
+
+```json
+{
+  "mcpServers": {
+    "custom": {
+      "command": "npx",
+      "args": ["-y", "@example/mcp-server@1.0.0"]
+    }
+  }
+}
+```
