@@ -1,0 +1,334 @@
+# Rules
+
+## Severity
+
+- **`error`** - exits with code `1` by default (`--fail-on error`). Used for issues that are rarely intentional.
+- **`warning`** - printed in output, exits with code `1` only when `--fail-on warning` is set. Used for patterns that can be valid in some setups (for example, an internal server behind a VPN).
+
+---
+
+## MCP001
+
+**Unpinned `npx`, `uvx`, or `bunx` package** (`error`)
+
+Running `npx -y <pkg>`, `uvx <pkg>`, or `bunx <pkg>` without a version pulls whatever is currently latest on npm or PyPI every time the MCP client starts. If the package is taken over, the next start runs the malicious release locally.
+
+Pin an exact version (`@x.y.z` for npm/bun, `==x.y.z` for `uvx`).
+
+Bad:
+
+```json
+{
+  "mcpServers": {
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "./workspace"]
+    }
+  }
+}
+```
+
+Good:
+
+```json
+{
+  "mcpServers": {
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem@2026.1.14", "./workspace"]
+    }
+  }
+}
+```
+
+---
+
+## MCP002
+
+**Unpinned Docker or Podman image** (`error`)
+
+Container images without a tag or with `:latest` can change silently between runs. A pushed or compromised image gets pulled automatically on the next start.
+
+Pin a specific version tag, or an immutable `@sha256:...` digest.
+
+Bad:
+
+```json
+{
+  "mcpServers": {
+    "github": {
+      "command": "docker",
+      "args": ["run", "-i", "--rm", "ghcr.io/github/github-mcp-server:latest"]
+    }
+  }
+}
+```
+
+Good:
+
+```json
+{
+  "mcpServers": {
+    "github": {
+      "command": "docker",
+      "args": [
+        "run", "-i", "--rm",
+        "ghcr.io/github/github-mcp-server@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+      ]
+    }
+  }
+}
+```
+
+---
+
+## MCP003
+
+**Hardcoded secret in `env` or `headers`** (`error`)
+
+MCP configs like `.mcp.json` and `.vscode/mcp.json` are often committed to Git. Literal API keys, bearer tokens, or passwords in `env` or `headers` end up in repository history.
+
+Use environment variables (`${VAR}`) or editor input prompts (`${input:...}`) instead.
+
+Bad:
+
+```json
+{
+  "mcpServers": {
+    "api": {
+      "url": "https://mcp.example.com/sse",
+      "headers": {
+        "Authorization": "Bearer example-hardcoded-token-1234567890"
+      }
+    }
+  }
+}
+```
+
+Good:
+
+```json
+{
+  "mcpServers": {
+    "api": {
+      "url": "https://mcp.example.com/sse",
+      "headers": {
+        "Authorization": "Bearer ${input:mcp_api_token}"
+      }
+    }
+  }
+}
+```
+
+---
+
+## MCP004
+
+**Unencrypted `http://` URL for a remote MCP server** (`error`)
+
+Plain `http://` sends auth headers, tool inputs, and responses in cleartext. Anyone on the network path can read tokens or modify tool responses. Local addresses (`localhost`, `127.0.0.1`, `[::1]`) are allowed.
+
+Use `https://`. If you have a trusted internal host that only speaks HTTP, add it to `allow_hosts` in `.mcplint.yaml`.
+
+Bad:
+
+```json
+{
+  "mcpServers": {
+    "remote": {
+      "url": "http://mcp.example.com/sse"
+    }
+  }
+}
+```
+
+Good:
+
+```json
+{
+  "mcpServers": {
+    "remote": {
+      "url": "https://mcp.example.com/sse"
+    }
+  }
+}
+```
+
+---
+
+## MCP005
+
+**Cloud metadata endpoint reference** (`error`)
+
+Addresses like `169.254.169.254`, `fd00:ec2::254`, and `metadata.google.internal` expose cloud instance metadata. On EC2, GCE, cloud IDEs, or CI runners, querying them can return temporary IAM tokens for the host.
+
+Remove metadata addresses from server URLs, arguments, and environment variables.
+
+Bad:
+
+```json
+{
+  "mcpServers": {
+    "meta": {
+      "url": "http://169.254.169.254/latest/meta-data/"
+    }
+  }
+}
+```
+
+Good:
+
+```json
+{
+  "mcpServers": {
+    "api": {
+      "url": "https://mcp.example.com/sse"
+    }
+  }
+}
+```
+
+---
+
+## MCP006
+
+**Overly broad filesystem path in server arguments** (`error`)
+
+Passing `/`, `~`, `$HOME`, or `C:\` to an MCP server gives it access to the entire disk or home directory, including `~/.ssh`, `~/.aws`, `~/.kube`, and `.env` files. A prompt injection in a repo or web page can make the model read those files.
+
+Scope the server to a specific project directory such as `./workspace` or `./src`.
+
+Bad:
+
+```json
+{
+  "mcpServers": {
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem@2026.1.14", "~"]
+    }
+  }
+}
+```
+
+Good:
+
+```json
+{
+  "mcpServers": {
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem@2026.1.14", "./workspace"]
+    }
+  }
+}
+```
+
+---
+
+## MCP007
+
+**Dangerous execution flags** (`error`)
+
+Flags like `--privileged`, `--allow-all`, `--no-sandbox`, or mounting the host root (`-v /:/host`) disable container or runtime isolation. If the MCP server has a bug or gets tricked via prompt injection, it can reach the host OS.
+
+Drop the privileged flags and mount only the specific directory the server needs (read-only with `:ro` when possible).
+
+Bad:
+
+```json
+{
+  "mcpServers": {
+    "docker-tools": {
+      "command": "docker",
+      "args": ["run", "-i", "--rm", "--privileged", "-v", "/:/host", "ghcr.io/example/mcp:1.2.0"]
+    }
+  }
+}
+```
+
+Good:
+
+```json
+{
+  "mcpServers": {
+    "docker-tools": {
+      "command": "docker",
+      "args": ["run", "-i", "--rm", "-v", "./workspace:/workspace:ro", "ghcr.io/example/mcp:1.2.0"]
+    }
+  }
+}
+```
+
+---
+
+## MCP008
+
+**Remote `https://` MCP server without authentication headers** (`warning`)
+
+A remote `https://` endpoint with no `headers` block (or no auth header) is either unauthenticated or relies on implicit network trust. This is a `warning` rather than an `error` because public read-only servers or VPN-only internal endpoints can be intentional.
+
+Add an authentication header referencing an env var or input prompt, or ignore `MCP008` for that server in `.mcplint.yaml`.
+
+Bad:
+
+```json
+{
+  "mcpServers": {
+    "docs": {
+      "url": "https://mcp.example.com/sse"
+    }
+  }
+}
+```
+
+Good:
+
+```json
+{
+  "mcpServers": {
+    "docs": {
+      "url": "https://mcp.example.com/sse",
+      "headers": {
+        "Authorization": "Bearer ${MCP_DOCS_TOKEN}"
+      }
+    }
+  }
+}
+```
+
+---
+
+## MCP009
+
+**Shell wrapper invocation** (`warning`)
+
+Starting a server through `sh -c`, `bash -c`, `cmd /c`, or `powershell -Command` runs an arbitrary shell command string instead of a single binary. That hides the actual executable from static checks and makes it easy to chain commands like `curl ... | sh` or read secrets into environment variables.
+
+Invoke the server binary directly with `command` and `args`. This is a `warning` because local dev setups occasionally need a shell wrapper to load a version manager or environment.
+
+Bad:
+
+```json
+{
+  "mcpServers": {
+    "custom": {
+      "command": "bash",
+      "args": ["-c", "npx -y @example/mcp-server@1.0.0"]
+    }
+  }
+}
+```
+
+Good:
+
+```json
+{
+  "mcpServers": {
+    "custom": {
+      "command": "npx",
+      "args": ["-y", "@example/mcp-server@1.0.0"]
+    }
+  }
+}
+```
