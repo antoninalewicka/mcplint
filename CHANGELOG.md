@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.1.0](https://github.com/antoninalewicka/mcplint/compare/v1.0.0...v1.1.0) (2026-12-26)
+
+
+### Features
+
+* **ci:** add composite GitHub Action for mcplint ([88c33aa](https://github.com/antoninalewicka/mcplint/commit/88c33aa8f366bb8c76749255b28e577bb9dfd5db))
+* **release:** publish Homebrew cask to antoninalewicka/homebrew-tap ([e63bffa](https://github.com/antoninalewicka/mcplint/commit/e63bffa3a7aeb2c4bd904399b20ec0f89780c8b5))
+* **sarif:** add helpUri documentation links to SARIF rules ([ddf3986](https://github.com/antoninalewicka/mcplint/commit/ddf39865c60b60ea19091fda03d016c7a717a93f))
+
 ## 1.0.0 (2026-12-22)
 
 
