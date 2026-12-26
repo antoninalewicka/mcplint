@@ -144,6 +144,8 @@ jobs:
 
 Available inputs: `version` (default `latest`), `paths` (default `.`), `config`, `format` (`text`, `json`, `sarif`), `fail-on` (`error`, `warning`, `info`, `never`), `sarif-file` (default `mcplint.sarif`) and `upload-sarif` (default `false`).
 
+![mcplint findings in GitHub Code Scanning](docs/code-scanning.png)
+
 ## Configuration (`.mcplint.yaml`)
 
 Create `.mcplint.yaml` in the repository root (or pass `--config <path>`) to suppress specific rules or allow trusted hosts:
