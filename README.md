@@ -20,6 +20,14 @@ Written in Go. Supports JSON and JSONC (comments and trailing commas), runs offl
 
 ## Install
 
+Homebrew (macOS and Linux):
+
+```bash
+brew install antoninalewicka/tap/mcplint
+```
+
+Go:
+
 ```bash
 go install github.com/antoninalewicka/mcplint/cmd/mcplint@latest
 ```

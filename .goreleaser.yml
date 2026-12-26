@@ -33,6 +33,22 @@ archives:
 checksum:
   name_template: "checksums.txt"
 
+homebrew_casks:
+  - name: mcplint
+    ids:
+      - mcplint
+    binaries:
+      - mcplint
+    homepage: https://github.com/antoninalewicka/mcplint
+    description: Deterministic security linter and pre-commit hook for MCP configuration files.
+    directory: Casks
+    commit_msg_template: "chore(cask): update {{ .ProjectName }} to {{ .Tag }}"
+    repository:
+      owner: antoninalewicka
+      name: homebrew-tap
+      branch: main
+      token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
+
 release:
   mode: keep-existing
 
