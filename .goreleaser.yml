@@ -42,6 +42,12 @@ homebrew_casks:
     homepage: https://github.com/antoninalewicka/mcplint
     description: Deterministic security linter and pre-commit hook for MCP configuration files.
     directory: Casks
+    hooks:
+      post:
+        install_steps: |
+          on_macos do
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/mcplint"]
+          end
     commit_msg_template: "chore(cask): update {{ .ProjectName }} to {{ .Tag }}"
     repository:
       owner: antoninalewicka
