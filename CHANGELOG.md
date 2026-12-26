@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.1](https://github.com/antoninalewicka/mcplint/compare/v1.1.0...v1.1.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **ci:** rename GitHub Action to Run mcplint for Marketplace publishing ([f983a77](https://github.com/antoninalewicka/mcplint/commit/f983a77c1ebbfcd0f5ab56e702dd4e84dc7a09aa))
+
 ## [1.1.0](https://github.com/antoninalewicka/mcplint/compare/v1.0.0...v1.1.0) (2026-12-26)
 
 
