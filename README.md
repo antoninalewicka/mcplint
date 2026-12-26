@@ -113,7 +113,7 @@ Pass extra flags via `args` (for example `args: ["--fail-on=warning"]`).
 
 ## GitHub Actions (SARIF)
 
-Upload findings directly to GitHub Code Scanning:
+Use the composite action to lint MCP configs and upload SARIF results to GitHub Code Scanning:
 
 ```yaml
 name: MCP Security Lint
@@ -129,15 +129,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: antoninalewicka/mcplint@v1.1.0
         with:
-          go-version: "1.24"
-      - run: go install github.com/antoninalewicka/mcplint/cmd/mcplint@latest
-      - run: mcplint --format sarif --fail-on never . > mcplint.sarif
-      - uses: github/codeql-action/upload-sarif@v3
-        with:
-          sarif_file: mcplint.sarif
+          upload-sarif: true
 ```
+
+Available inputs: `version` (default `latest`), `paths` (default `.`), `config`, `format` (`text`, `json`, `sarif`), `fail-on` (`error`, `warning`, `info`, `never`), `sarif-file` (default `mcplint.sarif`) and `upload-sarif` (default `false`).
 
 ## Configuration (`.mcplint.yaml`)
 
