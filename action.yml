@@ -1,4 +1,4 @@
-name: "mcplint"
+name: "Run mcplint"
 description: "Deterministic security linter for MCP configuration files."
 
 branding:
