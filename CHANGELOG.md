@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.2](https://github.com/antoninalewicka/mcplint/compare/v1.1.1...v1.1.2) (2026-12-26)
+
+
+### Bug Fixes
+
+* **release:** remove macOS quarantine attribute in Homebrew cask post-install hook ([6184b8b](https://github.com/antoninalewicka/mcplint/commit/6184b8b5d7687676ab8cfef850876ecfc5a8d936))
+
 ## [1.1.1](https://github.com/antoninalewicka/mcplint/compare/v1.1.0...v1.1.1) (2026-12-26)
 
 
