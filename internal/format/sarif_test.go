@@ -51,6 +51,12 @@ func TestWriteSARIF(t *testing.T) {
 	if len(run.Tool.Driver.Rules) != len(rules.All()) {
 		t.Errorf("got %d driver rules, want %d", len(run.Tool.Driver.Rules), len(rules.All()))
 	}
+	for _, r := range run.Tool.Driver.Rules {
+		wantURI := toolInfoURI + "/blob/main/docs/rules.md#" + strings.ToLower(r.ID)
+		if r.HelpURI != wantURI {
+			t.Errorf("rule %s helpUri = %q, want %q", r.ID, r.HelpURI, wantURI)
+		}
+	}
 	if len(run.Results) != 2 {
 		t.Fatalf("got %d results, want 2", len(run.Results))
 	}

@@ -40,6 +40,7 @@ type sarifDriver struct {
 type sarifRule struct {
 	ID                   string          `json:"id"`
 	ShortDescription     sarifMessage    `json:"shortDescription"`
+	HelpURI              string          `json:"helpUri,omitempty"`
 	DefaultConfiguration sarifRuleConfig `json:"defaultConfiguration"`
 }
 
@@ -82,6 +83,7 @@ func WriteSARIF(w io.Writer, findings []rules.Finding, allRules []rules.Rule, ve
 		driverRules = append(driverRules, sarifRule{
 			ID:                   r.ID(),
 			ShortDescription:     sarifMessage{Text: r.Description()},
+			HelpURI:              toolInfoURI + "/blob/main/docs/rules.md#" + strings.ToLower(r.ID()),
 			DefaultConfiguration: sarifRuleConfig{Level: sarifLevel(r.DefaultSeverity())},
 		})
 	}
