@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.2.0](https://github.com/antoninalewicka/mcplint/compare/v1.1.2...v1.2.0) (2026-12-28)
+
+
+### Features
+
+* **rules:** add MCP010 for dangerous environment variables ([25fcc35](https://github.com/antoninalewicka/mcplint/commit/25fcc35d5c94384bcdc0d2c15395e712ccf2fec0))
+* **rules:** add MCP011 for hardcoded credentials in URLs ([6998bd1](https://github.com/antoninalewicka/mcplint/commit/6998bd1252c367bb87dded9eee11fa2e40720206))
+* **rules:** add MCP012 for sensitive container mounts and host isolation ([413e116](https://github.com/antoninalewicka/mcplint/commit/413e116d2df2429f9ba93316b4abbce5a747e3ff))
+* **rules:** add MCP013 for download-and-execute and obfuscated execution ([99ada85](https://github.com/antoninalewicka/mcplint/commit/99ada858917563f9f7272e3716937ec2392649f2))
+* support inline JSONC ignore comments ([f39086a](https://github.com/antoninalewicka/mcplint/commit/f39086a85842b3c97199327c17debd1e5ceb2753))
+
 ## [1.1.2](https://github.com/antoninalewicka/mcplint/compare/v1.1.1...v1.1.2) (2026-12-26)
 
 
