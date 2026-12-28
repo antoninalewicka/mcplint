@@ -63,10 +63,10 @@ examples/insecure.mcp.json:3  error    MCP006  [filesystem] server "filesystem" 
   hint: Scope filesystem access to a dedicated project or workspace subdirectory
 examples/insecure.mcp.json:11  error    MCP003  [github] server "github" has hardcoded secret in env.GITHUB_PERSONAL_ACCESS_TOKEN
   hint: Use an environment variable (${ENV_VAR}) or VS Code input (${input:secret-id}) instead of a literal value
-examples/insecure.mcp.json:21  error    MCP005  [cloud-meta] server "cloud-meta" references cloud metadata endpoint "169.254.169.254" in url
+examples/insecure.mcp.json:22  error    MCP005  [cloud-meta] server "cloud-meta" references cloud metadata endpoint "169.254.169.254" in url
   hint: Remove cloud metadata addresses to prevent SSRF and cloud credential theft
 
-Found 11 issues (9 errors, 2 warnings)
+Found 15 issues (13 errors, 2 warnings)
 ```
 
 ## Rules
@@ -147,8 +147,6 @@ jobs:
 ```
 
 Available inputs: `version` (default `latest`), `paths` (default `.`), `config`, `format` (`text`, `json`, `sarif`), `fail-on` (`error`, `warning`, `info`, `never`), `sarif-file` (default `mcplint.sarif`) and `upload-sarif` (default `false`).
-
-![mcplint findings in GitHub Code Scanning](docs/code-scanning.png)
 
 ## Configuration (`.mcplint.yaml`)
 
