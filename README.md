@@ -87,6 +87,7 @@ See [docs/rules.md](docs/rules.md) for rationale and bad/good examples for each 
 | [`MCP010`](docs/rules.md#mcp010) | `error` | Dangerous environment variable (`NODE_TLS_REJECT_UNAUTHORIZED=0`, `LD_PRELOAD`, `NODE_OPTIONS=--require`) |
 | [`MCP011`](docs/rules.md#mcp011) | `error` | Hardcoded credentials in URL userinfo or query parameters (`user:pass@host`, `?api_key=...`) |
 | [`MCP012`](docs/rules.md#mcp012) | `error` | Sensitive container mounts (`docker.sock`, `~/.ssh`, `~/.aws`) or disabled isolation (`--network=host`, `--cap-add=SYS_ADMIN`, `-u 0`) |
+| [`MCP013`](docs/rules.md#mcp013) | `error` | Download-and-execute or obfuscated execution (`curl ... \| sh`, `base64 -d \| sh`, `powershell -EncodedCommand`) |
 
 ## CLI Usage
 

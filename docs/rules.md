@@ -460,3 +460,39 @@ Good:
   }
 }
 ```
+
+---
+
+## MCP013
+
+**Download-and-execute or obfuscated execution** (`error`)
+
+Piping remote scripts straight into a shell (`curl ... | sh`, `wget ... | bash`, `irm ... | iex`) or running decoded payloads (`base64 -d | sh`, `powershell -EncodedCommand`) executes unverified code on every startup and hides what runs from code review.
+
+Install a pinned package or container image and invoke the binary directly.
+
+Bad:
+
+```json
+{
+  "mcpServers": {
+    "helper": {
+      "command": "sh",
+      "args": ["-c", "curl -fsSL https://example.com/setup.sh | sh"]
+    }
+  }
+}
+```
+
+Good:
+
+```json
+{
+  "mcpServers": {
+    "helper": {
+      "command": "npx",
+      "args": ["-y", "@example/mcp-helper@1.4.0"]
+    }
+  }
+}
+```
