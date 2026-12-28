@@ -268,7 +268,7 @@ Good:
 
 A remote `https://` endpoint with no `headers` block (or no auth header) is either unauthenticated or relies on implicit network trust. This is a `warning` rather than an `error` because public read-only servers or VPN-only internal endpoints can be intentional.
 
-Add an authentication header referencing an env var or input prompt, or ignore `MCP008` for that server in `.mcplint.yaml`.
+Add an authentication header referencing an env var or input prompt, or allow the host in `.mcplint.yaml`.
 
 Bad:
 
@@ -295,6 +295,17 @@ Good:
     }
   }
 }
+```
+
+For public read-only documentation endpoints, add them to `allowed_hosts` in `.mcplint.yaml`:
+
+```yaml
+allowed_hosts:
+  - learn.microsoft.com
+  - mcp.context7.com
+  - mcp.svelte.dev
+  - mcp.docs.astro.build
+  - docs.langchain.com
 ```
 
 ---
