@@ -5,8 +5,13 @@ import (
 	"encoding/json"
 )
 
-func serverLines(data []byte) map[string]int {
-	lines := make(map[string]int)
+type lineRange struct {
+	start int
+	end   int
+}
+
+func serverLineRanges(data []byte) map[string]lineRange {
+	lines := make(map[string]lineRange)
 	dec := json.NewDecoder(bytes.NewReader(data))
 
 	tok, err := dec.Token()
@@ -37,13 +42,20 @@ func serverLines(data []byte) map[string]int {
 			if err != nil {
 				return lines
 			}
-			if name, ok := nameTok.(string); ok {
+			name, isName := nameTok.(string)
+			startLine := 0
+			if isName {
 				off := dec.InputOffset()
-				lines[name] = 1 + bytes.Count(data[:off], []byte{'\n'})
+				startLine = 1 + bytes.Count(data[:off], []byte{'\n'})
 			}
 			var skip json.RawMessage
 			if err := dec.Decode(&skip); err != nil {
 				return lines
+			}
+			if isName {
+				endOff := dec.InputOffset()
+				endLine := 1 + bytes.Count(data[:endOff], []byte{'\n'})
+				lines[name] = lineRange{start: startLine, end: endLine}
 			}
 		}
 		_, _ = dec.Token()

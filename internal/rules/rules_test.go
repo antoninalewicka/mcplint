@@ -129,3 +129,33 @@ func TestRunnerWithConfigFiltering(t *testing.T) {
 		t.Fatalf("got %+v, want single MCP005 finding on imds", got)
 	}
 }
+
+func TestRunnerInlineIgnoreComments(t *testing.T) {
+	input := `{
+  "mcpServers": {
+    // mcplint ignore=MCP001,MCP006
+    "dev-fs": {
+      "command": "npx",
+      "args": ["-y", "@example/fs", "/"]
+    },
+    "docs": {
+      // mcplint ignore=MCP008 -- mTLS proxy handles auth
+      "url": "https://docs.example.com/mcp"
+    },
+    "still-flagged": {
+      // mcplint ignore=MCP001
+      "url": "http://remote.example.com/mcp"
+    }
+  }
+}`
+
+	cfg, err := parser.Parse(".vscode/mcp.json", []byte(input))
+	if err != nil {
+		t.Fatalf("parse error: %v", err)
+	}
+
+	got := NewRunner(All()...).Run(cfg)
+	if len(got) != 1 || got[0].Server != "still-flagged" || got[0].RuleID != "MCP004" {
+		t.Fatalf("got %+v, want single MCP004 finding on still-flagged", got)
+	}
+}

@@ -19,14 +19,15 @@ type Config struct {
 
 // Server represents a single MCP server definition.
 type Server struct {
-	Name    string            `json:"-"`
-	Type    string            `json:"type"`
-	Command string            `json:"command"`
-	Args    []string          `json:"args"`
-	Env     map[string]string `json:"env"`
-	URL     string            `json:"url"`
-	Headers map[string]string `json:"headers"`
-	Line    int               `json:"-"`
+	Name         string            `json:"-"`
+	Type         string            `json:"type"`
+	Command      string            `json:"command"`
+	Args         []string          `json:"args"`
+	Env          map[string]string `json:"env"`
+	URL          string            `json:"url"`
+	Headers      map[string]string `json:"headers"`
+	Line         int               `json:"-"`
+	IgnoredRules []string          `json:"-"`
 }
 
 type rawConfig struct {
@@ -52,7 +53,8 @@ func Parse(path string, data []byte) (*Config, error) {
 		return nil, fmt.Errorf("parse %s: %w", path, err)
 	}
 
-	lines := serverLines(clean)
+	ranges := serverLineRanges(clean)
+	directives := extractInlineIgnores(data)
 
 	merged := make(map[string]Server, len(raw.MCPServers)+len(raw.Servers))
 	maps.Copy(merged, raw.MCPServers)
@@ -62,7 +64,9 @@ func Parse(path string, data []byte) (*Config, error) {
 	for _, name := range slices.Sorted(maps.Keys(merged)) {
 		srv := merged[name]
 		srv.Name = name
-		srv.Line = lines[name]
+		rng := ranges[name]
+		srv.Line = rng.start
+		srv.IgnoredRules = collectServerIgnores(rng, directives)
 		servers = append(servers, srv)
 	}
 

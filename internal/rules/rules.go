@@ -84,6 +84,7 @@ func (r *Runner) Run(cfg *parser.Config) []Finding {
 	}
 
 	hosts := serverHosts(cfg)
+	inlineIgnores := serverInlineIgnores(cfg)
 
 	var out []Finding
 	for _, rule := range r.rules {
@@ -97,7 +98,7 @@ func (r *Runner) Run(cfg *parser.Config) []Finding {
 			if f.File == "" {
 				f.File = cfg.Path
 			}
-			if r.isSuppressed(f, hosts[f.Server]) {
+			if r.isSuppressed(f, hosts[f.Server], inlineIgnores[f.Server]) {
 				continue
 			}
 			out = append(out, f)
@@ -117,7 +118,10 @@ func (r *Runner) Run(cfg *parser.Config) []Finding {
 	return out
 }
 
-func (r *Runner) isSuppressed(f Finding, host string) bool {
+func (r *Runner) isSuppressed(f Finding, host string, inline map[string]bool) bool {
+	if inline["*"] || inline[f.RuleID] {
+		return true
+	}
 	if r.cfg == nil {
 		return false
 	}
@@ -128,6 +132,21 @@ func (r *Runner) isSuppressed(f Finding, host string) bool {
 		return true
 	}
 	return false
+}
+
+func serverInlineIgnores(cfg *parser.Config) map[string]map[string]bool {
+	ignores := make(map[string]map[string]bool)
+	for _, srv := range cfg.Servers {
+		if len(srv.IgnoredRules) == 0 {
+			continue
+		}
+		set := make(map[string]bool, len(srv.IgnoredRules))
+		for _, id := range srv.IgnoredRules {
+			set[id] = true
+		}
+		ignores[srv.Name] = set
+	}
+	return ignores
 }
 
 func serverHosts(cfg *parser.Config) map[string]string {
