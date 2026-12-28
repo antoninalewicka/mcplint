@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.1](https://github.com/antoninalewicka/mcplint/compare/v1.2.0...v1.2.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **parser:** return clearer error when servers or mcpServers is not a JSON object ([3955093](https://github.com/antoninalewicka/mcplint/commit/395509358f2d890acecd7268d590b6764abaa4c1))
+* **rules:** reduce MCP003 and MCP011 false positives on placeholders and key names ([c2027c3](https://github.com/antoninalewicka/mcplint/commit/c2027c3bde036b747ebe5e02819dc5d4a39ad674))
+
 ## [1.2.0](https://github.com/antoninalewicka/mcplint/compare/v1.1.2...v1.2.0) (2026-12-28)
 
 
