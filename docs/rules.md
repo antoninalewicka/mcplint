@@ -332,3 +332,46 @@ Good:
   }
 }
 ```
+
+---
+
+## MCP010
+
+**Dangerous environment variable** (`error`)
+
+Setting `NODE_TLS_REJECT_UNAUTHORIZED=0`, `PYTHONHTTPSVERIFY=0`, `GIT_SSL_NO_VERIFY=true` or `CURL_INSECURE=1` turns off TLS certificate checks, so traffic and tokens can be intercepted. Preload variables (`LD_PRELOAD`, `DYLD_INSERT_LIBRARIES`, `BASH_ENV` and `NODE_OPTIONS` with `--require`, `-r`, `--import` or `--loader`) run arbitrary code before the server starts.
+
+Drop these variables. If you need a private CA, pass a CA bundle path (`NODE_EXTRA_CA_CERTS`, `REQUESTS_CA_BUNDLE`) instead.
+
+Bad:
+
+```json
+{
+  "mcpServers": {
+    "internal-api": {
+      "command": "npx",
+      "args": ["-y", "@example/mcp-api@1.2.0"],
+      "env": {
+        "NODE_TLS_REJECT_UNAUTHORIZED": "0",
+        "NODE_OPTIONS": "--require ./preload.js"
+      }
+    }
+  }
+}
+```
+
+Good:
+
+```json
+{
+  "mcpServers": {
+    "internal-api": {
+      "command": "npx",
+      "args": ["-y", "@example/mcp-api@1.2.0"],
+      "env": {
+        "NODE_EXTRA_CA_CERTS": "/etc/ssl/certs/corp-ca.pem"
+      }
+    }
+  }
+}
+```
