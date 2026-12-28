@@ -113,6 +113,14 @@ func TestMCP011(t *testing.T) {
 			},
 			wantHits: 0,
 		},
+		{
+			name: "placeholder api_key in query string ignored",
+			server: parser.Server{
+				Name: "docs",
+				URL:  "https://mcp.example.com/sse?api_key=YOUR_API_KEY_HERE",
+			},
+			wantHits: 0,
+		},
 	}
 
 	runner := NewRunner(MCP011{})

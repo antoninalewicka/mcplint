@@ -59,8 +59,8 @@ func checkURLCredentials(srv parser.Server, location, rawURL string) []Finding {
 	if u.User != nil {
 		pass, hasPass := u.User.Password()
 		user := u.User.Username()
-		if (hasPass && pass != "" && !isDynamicReference(pass)) ||
-			(!hasPass && user != "" && !isDynamicReference(user) && hasSecretPrefix(user)) {
+		if (hasPass && pass != "" && !isDynamicReference(pass) && !isPlaceholderValue(pass)) ||
+			(!hasPass && user != "" && !isDynamicReference(user) && !isPlaceholderValue(user) && hasSecretPrefix(user)) {
 			findings = append(findings, Finding{
 				Message: fmt.Sprintf("server %q has hardcoded credentials in %s userinfo", srv.Name, location),
 				Hint:    "Move credentials to environment variables (${ENV_VAR}) or headers instead of embedding them in URLs",
@@ -74,10 +74,10 @@ func checkURLCredentials(srv parser.Server, location, rawURL string) []Finding {
 	for _, key := range slices.Sorted(maps.Keys(q)) {
 		for _, rawVal := range q[key] {
 			val := strings.TrimSpace(rawVal)
-			if val == "" || isDynamicReference(val) {
+			if val == "" || isDynamicReference(val) || isPlaceholderValue(val) {
 				continue
 			}
-			if isSensitiveQueryKey(key) || hasSecretPrefix(val) {
+			if hasSecretPrefix(val) || (isSensitiveQueryKey(key) && !isNonSecretConfigValue(val)) {
 				findings = append(findings, Finding{
 					Message: fmt.Sprintf("server %q has hardcoded credential in %s query parameter %q", srv.Name, location, key),
 					Hint:    "Pass tokens via Authorization headers with ${ENV_VAR} instead of URL query parameters",
