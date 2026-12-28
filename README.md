@@ -174,6 +174,28 @@ allowed_hosts:
   - "*.corp.local"
 ```
 
+### Inline Ignore Comments (JSONC)
+
+In JSONC files (such as `.vscode/mcp.json` or `.cursor/mcp.json`), suppress rules on a single server with a `// mcplint ignore=...` comment above the server, on the server line, or inside its block:
+
+```jsonc
+{
+  "servers": {
+    // mcplint ignore=MCP008 -- internal mTLS proxy
+    "docs": {
+      "url": "https://docs.corp.internal/mcp"
+    },
+    // mcplint ignore=MCP001,MCP006
+    "local-fs": {
+      "command": "npx",
+      "args": ["-y", "@example/fs", "/"]
+    }
+  }
+}
+```
+
+Use `// mcplint ignore=*` (or `all`) to ignore all rules for that server.
+
 ## License
 
 [MIT](LICENSE)
