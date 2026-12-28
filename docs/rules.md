@@ -412,3 +412,51 @@ Good:
   }
 }
 ```
+
+---
+
+## MCP012
+
+**Sensitive container mount or disabled isolation** (`error`)
+
+Mounting `/var/run/docker.sock` or credential directories (`~/.ssh`, `~/.aws`, `~/.kube`, `~/.gnupg`) into a container lets the server escape to the host or read private keys. Flags like `--network=host`, `--pid=host`, `--ipc=host`, `--cap-add=SYS_ADMIN`, `--security-opt seccomp=unconfined` and `--user root` (`-u 0`) strip away container isolation.
+
+Mount only the project directory you need and run the container as a non-root user with default namespaces and seccomp.
+
+Bad:
+
+```json
+{
+  "mcpServers": {
+    "ops": {
+      "command": "docker",
+      "args": [
+        "run",
+        "--network=host",
+        "-v",
+        "/var/run/docker.sock:/var/run/docker.sock",
+        "ghcr.io/example/mcp-ops:1.0.0"
+      ]
+    }
+  }
+}
+```
+
+Good:
+
+```json
+{
+  "mcpServers": {
+    "ops": {
+      "command": "docker",
+      "args": [
+        "run",
+        "--user=1000:1000",
+        "-v",
+        "./workspace:/workspace:ro",
+        "ghcr.io/example/mcp-ops:1.0.0"
+      ]
+    }
+  }
+}
+```
