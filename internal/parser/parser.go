@@ -3,6 +3,7 @@ package parser
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"os"
@@ -50,6 +51,11 @@ func Parse(path string, data []byte) (*Config, error) {
 
 	var raw rawConfig
 	if err := json.Unmarshal(clean, &raw); err != nil {
+		var typeErr *json.UnmarshalTypeError
+		if errors.As(err, &typeErr) && typeErr.Struct == "rawConfig" &&
+			(typeErr.Field == "servers" || typeErr.Field == "mcpServers") {
+			return nil, fmt.Errorf("parse %s: %q must be a JSON object mapping server names to configs, got %s", path, typeErr.Field, typeErr.Value)
+		}
 		return nil, fmt.Errorf("parse %s: %w", path, err)
 	}
 

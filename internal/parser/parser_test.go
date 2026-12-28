@@ -3,6 +3,7 @@ package parser
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -44,6 +45,20 @@ func TestParseVSCodeServers(t *testing.T) {
 func TestParseInvalidJSON(t *testing.T) {
 	if _, err := Parse("bad.json", []byte(`{invalid`)); err == nil {
 		t.Fatal("expected error for invalid JSON, got nil")
+	}
+}
+
+func TestParseServersArrayFriendlyError(t *testing.T) {
+	for _, field := range []string{"servers", "mcpServers"} {
+		input := `{"` + field + `": [{"name": "local", "command": "npx"}]}`
+		_, err := Parse(".vscode/mcp.json", []byte(input))
+		if err == nil {
+			t.Fatalf("%s: expected error for array schema, got nil", field)
+		}
+		want := `"` + field + `" must be a JSON object mapping server names to configs, got array`
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: got error %q, want substring %q", field, err.Error(), want)
+		}
 	}
 }
 
