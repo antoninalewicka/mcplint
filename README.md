@@ -85,6 +85,7 @@ See [docs/rules.md](docs/rules.md) for rationale and bad/good examples for each 
 | [`MCP008`](docs/rules.md#mcp008) | `warning` | Remote `https://` MCP server without authentication headers |
 | [`MCP009`](docs/rules.md#mcp009) | `warning` | Shell wrapper invocation (`sh -c`, `bash -c`, `cmd /c`, `powershell -Command`) |
 | [`MCP010`](docs/rules.md#mcp010) | `error` | Dangerous environment variable (`NODE_TLS_REJECT_UNAUTHORIZED=0`, `LD_PRELOAD`, `NODE_OPTIONS=--require`) |
+| [`MCP011`](docs/rules.md#mcp011) | `error` | Hardcoded credentials in URL userinfo or query parameters (`user:pass@host`, `?api_key=...`) |
 
 ## CLI Usage
 

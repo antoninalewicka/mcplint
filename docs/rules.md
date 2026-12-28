@@ -375,3 +375,40 @@ Good:
   }
 }
 ```
+
+---
+
+## MCP011
+
+**Hardcoded credentials in URL** (`error`)
+
+Passwords in URL userinfo (`https://user:pass@host/mcp`, `postgresql://admin:pass@db/app`) and tokens in query parameters (`?api_key=...`, `?token=...`) end up in git history and server logs.
+
+Put tokens in `headers` using `${ENV_VAR}` or `${input:...}` and keep passwords out of literal connection strings.
+
+Bad:
+
+```json
+{
+  "mcpServers": {
+    "search": {
+      "url": "https://mcp.example.com/sse?api_key=sk-live-12345"
+    }
+  }
+}
+```
+
+Good:
+
+```json
+{
+  "mcpServers": {
+    "search": {
+      "url": "https://mcp.example.com/sse",
+      "headers": {
+        "Authorization": "Bearer ${SEARCH_API_KEY}"
+      }
+    }
+  }
+}
+```
