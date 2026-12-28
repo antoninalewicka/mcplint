@@ -1,0 +1,123 @@
+package rules
+
+import (
+	"fmt"
+	"maps"
+	"net/url"
+	"slices"
+	"strings"
+
+	"github.com/antoninalewicka/mcplint/internal/parser"
+)
+
+// MCP011 detects hardcoded credentials in URL userinfo or query parameters.
+type MCP011 struct{}
+
+// ID returns the rule identifier.
+func (MCP011) ID() string { return "MCP011" }
+
+// Description returns a short summary of the rule.
+func (MCP011) Description() string {
+	return "Server URLs must not contain hardcoded credentials in userinfo or query parameters"
+}
+
+// DefaultSeverity returns the default severity for MCP011.
+func (MCP011) DefaultSeverity() Severity { return SeverityError }
+
+var extraSensitiveQueryKeys = map[string]struct{}{
+	"key":          {},
+	"api-key":      {},
+	"access-token": {},
+	"auth-token":   {},
+	"pass":         {},
+	"pwd":          {},
+}
+
+// Check inspects server URLs and URL-valued arguments for hardcoded credentials.
+func (MCP011) Check(cfg *parser.Config) []Finding {
+	var findings []Finding
+	for _, srv := range cfg.Servers {
+		if raw := strings.TrimSpace(srv.URL); raw != "" {
+			findings = append(findings, checkURLCredentials(srv, "url", raw)...)
+		}
+		for _, arg := range srv.Args {
+			if raw := extractURL(arg); raw != "" {
+				findings = append(findings, checkURLCredentials(srv, "args", raw)...)
+			}
+		}
+	}
+	return findings
+}
+
+func checkURLCredentials(srv parser.Server, location, rawURL string) []Finding {
+	u, err := url.Parse(rawURL)
+	if err != nil || u.Scheme == "" || u.Host == "" {
+		return nil
+	}
+
+	var findings []Finding
+	if u.User != nil {
+		pass, hasPass := u.User.Password()
+		user := u.User.Username()
+		if (hasPass && pass != "" && !isDynamicReference(pass)) ||
+			(!hasPass && user != "" && !isDynamicReference(user) && hasSecretPrefix(user)) {
+			findings = append(findings, Finding{
+				Message: fmt.Sprintf("server %q has hardcoded credentials in %s userinfo", srv.Name, location),
+				Hint:    "Move credentials to environment variables (${ENV_VAR}) or headers instead of embedding them in URLs",
+				Server:  srv.Name,
+				Line:    srv.Line,
+			})
+		}
+	}
+
+	q := u.Query()
+	for _, key := range slices.Sorted(maps.Keys(q)) {
+		for _, rawVal := range q[key] {
+			val := strings.TrimSpace(rawVal)
+			if val == "" || isDynamicReference(val) {
+				continue
+			}
+			if isSensitiveQueryKey(key) || hasSecretPrefix(val) {
+				findings = append(findings, Finding{
+					Message: fmt.Sprintf("server %q has hardcoded credential in %s query parameter %q", srv.Name, location, key),
+					Hint:    "Pass tokens via Authorization headers with ${ENV_VAR} instead of URL query parameters",
+					Server:  srv.Name,
+					Line:    srv.Line,
+				})
+				break
+			}
+		}
+	}
+
+	return findings
+}
+
+func isSensitiveQueryKey(key string) bool {
+	if isSensitiveKey(key) {
+		return true
+	}
+	_, ok := extraSensitiveQueryKeys[strings.ToLower(key)]
+	return ok
+}
+
+func extractURL(arg string) string {
+	idx := strings.Index(arg, "://")
+	if idx <= 0 {
+		return ""
+	}
+	start := idx
+	for start > 0 && isSchemeChar(arg[start-1]) {
+		start--
+	}
+	if start == idx {
+		return ""
+	}
+	return strings.TrimSpace(arg[start:])
+}
+
+func isSchemeChar(b byte) bool {
+	return (b >= 'a' && b <= 'z') ||
+		(b >= 'A' && b <= 'Z') ||
+		(b >= '0' && b <= '9') ||
+		b == '+' || b == '-' || b == '.'
+}

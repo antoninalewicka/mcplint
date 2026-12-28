@@ -1,0 +1,136 @@
+package rules
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/antoninalewicka/mcplint/internal/parser"
+)
+
+func TestMCP011(t *testing.T) {
+	tests := []struct {
+		name     string
+		server   parser.Server
+		wantHits int
+	}{
+		{
+			name: "hardcoded user:pass in url userinfo",
+			server: parser.Server{
+				Name: "api",
+				URL:  "https://admin:s3cr3tpass@mcp.example.com/sse",
+				Line: 4,
+			},
+			wantHits: 1,
+		},
+		{
+			name: "env ref password in url userinfo allowed",
+			server: parser.Server{
+				Name: "api",
+				URL:  "https://admin:${API_PASS}@mcp.example.com/sse",
+			},
+			wantHits: 0,
+		},
+		{
+			name: "token as username in url userinfo",
+			server: parser.Server{
+				Name: "gh",
+				URL:  "https://ghp_1234567890abcdef@mcp.example.com/sse",
+			},
+			wantHits: 1,
+		},
+		{
+			name: "plain username without password allowed",
+			server: parser.Server{
+				Name: "api",
+				URL:  "https://readonly@mcp.example.com/sse",
+			},
+			wantHits: 0,
+		},
+		{
+			name: "hardcoded api_key in query string",
+			server: parser.Server{
+				Name: "search",
+				URL:  "https://mcp.example.com/sse?api_key=live-secret-999",
+			},
+			wantHits: 1,
+		},
+		{
+			name: "hardcoded token in query string with hyphen",
+			server: parser.Server{
+				Name: "search",
+				URL:  "https://mcp.example.com/sse?access-token=abc123",
+			},
+			wantHits: 1,
+		},
+		{
+			name: "env ref in query string allowed",
+			server: parser.Server{
+				Name: "search",
+				URL:  "https://mcp.example.com/sse?api_key=${SEARCH_API_KEY}",
+			},
+			wantHits: 0,
+		},
+		{
+			name: "known secret prefix in neutral query param",
+			server: parser.Server{
+				Name: "llm",
+				URL:  "https://mcp.example.com/sse?ctx=sk-proj-secret12345",
+			},
+			wantHits: 1,
+		},
+		{
+			name: "hardcoded postgres password in args",
+			server: parser.Server{
+				Name:    "db",
+				Command: "npx",
+				Args:    []string{"-y", "@modelcontextprotocol/server-postgres@0.6.2", "postgresql://admin:s3cr3tpass@db.example.com:5432/app"},
+			},
+			wantHits: 1,
+		},
+		{
+			name: "hardcoded dsn flag in args",
+			server: parser.Server{
+				Name:    "db",
+				Command: "mcp-db",
+				Args:    []string{"--dsn=postgres://admin:s3cr3tpass@db.example.com/app"},
+			},
+			wantHits: 1,
+		},
+		{
+			name: "postgres url with env ref in args allowed",
+			server: parser.Server{
+				Name:    "db",
+				Command: "npx",
+				Args:    []string{"-y", "@modelcontextprotocol/server-postgres@0.6.2", "postgresql://admin:${DB_PASS}@db.example.com:5432/app"},
+			},
+			wantHits: 0,
+		},
+		{
+			name: "non-sensitive query params allowed",
+			server: parser.Server{
+				Name: "docs",
+				URL:  "https://mcp.example.com/sse?version=2&format=json",
+			},
+			wantHits: 0,
+		},
+	}
+
+	runner := NewRunner(MCP011{})
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg := &parser.Config{Path: ".mcp.json", Servers: []parser.Server{tc.server}}
+			got := runner.Run(cfg)
+			if len(got) != tc.wantHits {
+				t.Fatalf("got %d findings (%+v), want %d", len(got), got, tc.wantHits)
+			}
+			if tc.wantHits == 1 {
+				if got[0].RuleID != "MCP011" || got[0].Severity != SeverityError {
+					t.Errorf("unexpected finding metadata: %+v", got[0])
+				}
+				if strings.Contains(got[0].Message, "s3cr3tpass") || strings.Contains(got[0].Message, "live-secret-999") {
+					t.Errorf("finding message leaked secret value: %q", got[0].Message)
+				}
+			}
+		})
+	}
+}
