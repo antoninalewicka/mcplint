@@ -77,7 +77,7 @@ func TestAll(t *testing.T) {
 		"MCP004", "MCP005", "MCP006",
 		"MCP007", "MCP008", "MCP009",
 		"MCP010", "MCP011", "MCP012",
-		"MCP013",
+		"MCP013", "MCP014",
 	}
 	if len(all) != len(wantIDs) {
 		t.Fatalf("got %d rules, want %d", len(all), len(wantIDs))

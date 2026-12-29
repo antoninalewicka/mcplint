@@ -507,3 +507,39 @@ Good:
   }
 }
 ```
+
+---
+
+## MCP014
+
+**Insecure `mcp-remote` configuration** (`error`)
+
+Passing `--allow-http` or a non-localhost `http://` URL to `mcp-remote` sends MCP traffic and auth tokens in plaintext even though no top-level `url` field is set. Pinning `mcp-remote` to `0.1.15` or earlier exposes the client to OS command injection (CVE-2025-6514).
+
+Use an `https://` endpoint without `--allow-http`, and pin `mcp-remote` to `0.1.16` or newer.
+
+Bad:
+
+```json
+{
+  "mcpServers": {
+    "remote": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote@0.1.15", "http://mcp.example.com/sse", "--allow-http"]
+    }
+  }
+}
+```
+
+Good:
+
+```json
+{
+  "mcpServers": {
+    "remote": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote@0.1.16", "https://mcp.example.com/sse"]
+    }
+  }
+}
+```
