@@ -579,3 +579,41 @@ Good:
   }
 }
 ```
+
+---
+
+## MCP016
+
+**Wildcard `autoApprove` or `alwaysAllow` list** (`warning`)
+
+Setting `autoApprove` or `alwaysAllow` to `["*"]`, `true`, `"all"`, or a glob pattern like `"write_*"` disables human-in-the-loop confirmation for every matching tool — including new tools added in future server updates.
+
+List only the specific, low-risk read-only tool names you want to pre-approve.
+
+Bad:
+
+```json
+{
+  "mcpServers": {
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem@2026.1.14", "./workspace"],
+      "autoApprove": ["*"]
+    }
+  }
+}
+```
+
+Good:
+
+```json
+{
+  "mcpServers": {
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem@2026.1.14", "./workspace"],
+      "autoApprove": ["read_file", "list_directory"]
+    }
+  }
+}
+```

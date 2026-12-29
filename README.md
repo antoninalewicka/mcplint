@@ -90,6 +90,7 @@ See [docs/rules.md](docs/rules.md) for rationale and bad/good examples for each 
 | [`MCP013`](docs/rules.md#mcp013) | `error` | Download-and-execute or obfuscated execution (`curl ... \| sh`, `base64 -d \| sh`, `powershell -EncodedCommand`) |
 | [`MCP014`](docs/rules.md#mcp014) | `error` | Insecure `mcp-remote` (`--allow-http`, remote `http://` in args, or vulnerable `mcp-remote <= 0.1.15`) |
 | [`MCP015`](docs/rules.md#mcp015) | `warning` | Wildcard network bind in args or env (`--host 0.0.0.0`, `--bind 0.0.0.0`, `--listen :PORT`, `HOST=0.0.0.0`) |
+| [`MCP016`](docs/rules.md#mcp016) | `warning` | Wildcard `autoApprove` or `alwaysAllow` tool list (`["*"]`, `true`, `"write_*"`) |
 
 ## CLI Usage
 

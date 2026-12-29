@@ -18,6 +18,36 @@ type Config struct {
 	Servers []Server
 }
 
+// ApprovalList represents an autoApprove / alwaysAllow entry, which may be
+// a JSON string array, a single string, or a boolean (true maps to ["*"]).
+type ApprovalList []string
+
+// UnmarshalJSON parses a string array, string, or boolean into ApprovalList.
+func (a *ApprovalList) UnmarshalJSON(data []byte) error {
+	var b bool
+	if err := json.Unmarshal(data, &b); err == nil {
+		if b {
+			*a = ApprovalList{"*"}
+		} else {
+			*a = nil
+		}
+		return nil
+	}
+	var single string
+	if err := json.Unmarshal(data, &single); err == nil {
+		if single != "" {
+			*a = ApprovalList{single}
+		}
+		return nil
+	}
+	var list []string
+	if err := json.Unmarshal(data, &list); err != nil {
+		return err
+	}
+	*a = ApprovalList(list)
+	return nil
+}
+
 // Server represents a single MCP server definition.
 type Server struct {
 	Name         string            `json:"-"`
@@ -27,6 +57,8 @@ type Server struct {
 	Env          map[string]string `json:"env"`
 	URL          string            `json:"url"`
 	Headers      map[string]string `json:"headers"`
+	AutoApprove  ApprovalList      `json:"autoApprove"`
+	AlwaysAllow  ApprovalList      `json:"alwaysAllow"`
 	Line         int               `json:"-"`
 	IgnoredRules []string          `json:"-"`
 }

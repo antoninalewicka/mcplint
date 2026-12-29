@@ -62,6 +62,32 @@ func TestParseServersArrayFriendlyError(t *testing.T) {
 	}
 }
 
+func TestParseApprovalLists(t *testing.T) {
+	input := `{
+		"mcpServers": {
+			"arr": {"command": "node", "autoApprove": ["read_file", "*"]},
+			"bool-true": {"command": "node", "alwaysAllow": true},
+			"bool-false": {"command": "node", "autoApprove": false}
+		}
+	}`
+	cfg, err := Parse(".mcp.json", []byte(input))
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(cfg.Servers) != 3 {
+		t.Fatalf("got %d servers, want 3", len(cfg.Servers))
+	}
+	if len(cfg.Servers[0].AutoApprove) != 2 || cfg.Servers[0].AutoApprove[1] != "*" {
+		t.Errorf("arr.AutoApprove = %v, want [read_file *]", cfg.Servers[0].AutoApprove)
+	}
+	if len(cfg.Servers[1].AutoApprove) != 0 {
+		t.Errorf("bool-false.AutoApprove = %v, want empty", cfg.Servers[1].AutoApprove)
+	}
+	if len(cfg.Servers[2].AlwaysAllow) != 1 || cfg.Servers[2].AlwaysAllow[0] != "*" {
+		t.Errorf("bool-true.AlwaysAllow = %v, want [*]", cfg.Servers[2].AlwaysAllow)
+	}
+}
+
 func TestParseFile(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "mcp.json")
 	if err := os.WriteFile(path, []byte(`{"mcpServers":{"s1":{"command":"node"}}}`), 0o600); err != nil {

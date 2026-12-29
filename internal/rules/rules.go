@@ -180,5 +180,6 @@ func All() []Rule {
 		MCP013{},
 		MCP014{},
 		MCP015{},
+		MCP016{},
 	}
 }
