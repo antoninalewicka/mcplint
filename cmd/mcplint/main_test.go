@@ -109,17 +109,17 @@ func TestRunConfigAndFailOnWarning(t *testing.T) {
 	cfgFile := writeTempFile(t, dir, ".mcplint.yaml", "allowed_hosts:\n  - mcp.example.com\n")
 
 	var stdout, stderr bytes.Buffer
-	if code := run([]string{"--fail-on", "error", mcpFile}, &stdout, &stderr); code != exitOK {
-		t.Fatalf("warning with --fail-on=error exit = %d, want 0", code)
+	if code := run([]string{"--fail-on", "warning", mcpFile}, &stdout, &stderr); code != exitOK {
+		t.Fatalf("info with --fail-on=warning exit = %d, want 0", code)
 	}
 
 	stdout.Reset()
-	if code := run([]string{"--fail-on", "warning", mcpFile}, &stdout, &stderr); code != exitFindings {
-		t.Fatalf("warning with --fail-on=warning exit = %d, want 1", code)
+	if code := run([]string{"--fail-on", "info", mcpFile}, &stdout, &stderr); code != exitFindings {
+		t.Fatalf("info with --fail-on=info exit = %d, want 1", code)
 	}
 
 	stdout.Reset()
-	if code := run([]string{"--config", cfgFile, "--fail-on", "warning", mcpFile}, &stdout, &stderr); code != exitOK {
+	if code := run([]string{"--config", cfgFile, "--fail-on", "info", mcpFile}, &stdout, &stderr); code != exitOK {
 		t.Fatalf("allowed host exit = %d, want 0 (stdout=%q)", code, stdout.String())
 	}
 }

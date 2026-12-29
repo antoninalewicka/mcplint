@@ -59,6 +59,21 @@ func TestMCP008(t *testing.T) {
 			server:   parser.Server{Name: "local", Command: "node", Args: []string{"server.js"}},
 			wantHits: 0,
 		},
+		{
+			name:     "known OAuth 2.1 host skipped by default",
+			server:   parser.Server{Name: "copilot", URL: "https://api.githubcopilot.com/mcp/"},
+			wantHits: 0,
+		},
+		{
+			name:     "known OAuth 2.1 host check is case-insensitive",
+			server:   parser.Server{Name: "supabase", URL: "https://MCP.SUPABASE.COM/mcp"},
+			wantHits: 0,
+		},
+		{
+			name:     "known public docs host skipped by default",
+			server:   parser.Server{Name: "docs", URL: "https://learn.microsoft.com/api/mcp"},
+			wantHits: 0,
+		},
 	}
 
 	runner := NewRunner(MCP008{})
@@ -70,7 +85,7 @@ func TestMCP008(t *testing.T) {
 				t.Fatalf("got %d findings (%+v), want %d", len(got), got, tc.wantHits)
 			}
 			if tc.wantHits == 1 {
-				if got[0].RuleID != "MCP008" || got[0].Severity != SeverityWarning {
+				if got[0].RuleID != "MCP008" || got[0].Severity != SeverityInfo {
 					t.Errorf("unexpected finding metadata: %+v", got[0])
 				}
 			}

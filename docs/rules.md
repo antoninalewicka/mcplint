@@ -264,11 +264,11 @@ Good:
 
 ## MCP008
 
-**Remote `https://` MCP server without authentication headers** (`warning`)
+**Remote `https://` MCP server without static authentication headers** (`info`)
 
-A remote `https://` endpoint with no `headers` block (or no auth header) is either unauthenticated or relies on implicit network trust. This is a `warning` rather than an `error` because public read-only servers or VPN-only internal endpoints can be intentional.
+A remote `https://` endpoint with no `headers` block (or no auth header) may be unauthenticated, or it may rely on dynamic OAuth 2.1 discovery (which does not use static headers in `.mcp.json`) or be a public read-only endpoint. This is `info` rather than `error` or `warning`, and well-known OAuth 2.1 and public docs hosts (such as `api.githubcopilot.com`, `mcp.supabase.com`, `mcp.figma.com`, `mcp.context7.com`, and `learn.microsoft.com`) are skipped by default.
 
-Add an authentication header referencing an env var or input prompt, or allow the host in `.mcplint.yaml`.
+Add an authentication header referencing an env var or input prompt, or allow additional hosts in `.mcplint.yaml`.
 
 Bad:
 
