@@ -543,3 +543,39 @@ Good:
   }
 }
 ```
+
+---
+
+## MCP015
+
+**Wildcard network bind address** (`warning`)
+
+Binding a local MCP server to `0.0.0.0`, `::`, or `:PORT` exposes it on every network interface instead of loopback only. Anyone on the same LAN — or a malicious web page via DNS rebinding — can reach an unauthenticated local server.
+
+Bind explicitly to `127.0.0.1` or `localhost`. This is a `warning` because containerized servers sometimes need `0.0.0.0` inside an isolated bridge network.
+
+Bad:
+
+```json
+{
+  "mcpServers": {
+    "sse": {
+      "command": "uvx",
+      "args": ["mcp-server==1.0.0", "--host", "0.0.0.0", "--port", "8080"]
+    }
+  }
+}
+```
+
+Good:
+
+```json
+{
+  "mcpServers": {
+    "sse": {
+      "command": "uvx",
+      "args": ["mcp-server==1.0.0", "--host", "127.0.0.1", "--port", "8080"]
+    }
+  }
+}
+```

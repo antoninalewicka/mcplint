@@ -89,6 +89,7 @@ See [docs/rules.md](docs/rules.md) for rationale and bad/good examples for each 
 | [`MCP012`](docs/rules.md#mcp012) | `error` | Sensitive container mounts (`docker.sock`, `~/.ssh`, `~/.aws`) or disabled isolation (`--network=host`, `--cap-add=SYS_ADMIN`, `-u 0`) |
 | [`MCP013`](docs/rules.md#mcp013) | `error` | Download-and-execute or obfuscated execution (`curl ... \| sh`, `base64 -d \| sh`, `powershell -EncodedCommand`) |
 | [`MCP014`](docs/rules.md#mcp014) | `error` | Insecure `mcp-remote` (`--allow-http`, remote `http://` in args, or vulnerable `mcp-remote <= 0.1.15`) |
+| [`MCP015`](docs/rules.md#mcp015) | `warning` | Wildcard network bind in args or env (`--host 0.0.0.0`, `--bind 0.0.0.0`, `--listen :PORT`, `HOST=0.0.0.0`) |
 
 ## CLI Usage
 
