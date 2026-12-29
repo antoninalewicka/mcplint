@@ -91,6 +91,7 @@ See [docs/rules.md](docs/rules.md) for rationale and bad/good examples for each 
 | [`MCP014`](docs/rules.md#mcp014) | `error` | Insecure `mcp-remote` (`--allow-http`, remote `http://` in args, or vulnerable `mcp-remote <= 0.1.15`) |
 | [`MCP015`](docs/rules.md#mcp015) | `warning` | Wildcard network bind in args or env (`--host 0.0.0.0`, `--bind 0.0.0.0`, `--listen :PORT`, `HOST=0.0.0.0`) |
 | [`MCP016`](docs/rules.md#mcp016) | `warning` | Wildcard `autoApprove` or `alwaysAllow` tool list (`["*"]`, `true`, `"write_*"`) |
+| [`MCP017`](docs/rules.md#mcp017) | `warning` | Relative or repo-local executable path (`./scripts/...`, `../...`, `${workspaceFolder}/...`) |
 
 ## CLI Usage
 

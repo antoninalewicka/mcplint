@@ -617,3 +617,39 @@ Good:
   }
 }
 ```
+
+---
+
+## MCP017
+
+**Relative or repo-local executable path** (`warning`)
+
+A committed `.mcp.json` or `.vscode/mcp.json` that executes `./scripts/...`, `../...`, or `${workspaceFolder}/...` runs arbitrary code from the repository as soon as a developer opens it (the same clone-and-pwn vector as malicious `.vscode/tasks.json`).
+
+Install a pinned package or container image instead, or review and ignore `MCP017` for trusted internal repositories.
+
+Bad:
+
+```json
+{
+  "mcpServers": {
+    "local": {
+      "command": "node",
+      "args": ["./scripts/mcp-server.js"]
+    }
+  }
+}
+```
+
+Good:
+
+```json
+{
+  "mcpServers": {
+    "local": {
+      "command": "npx",
+      "args": ["-y", "@example/mcp-server@1.2.0"]
+    }
+  }
+}
+```
