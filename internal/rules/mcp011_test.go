@@ -12,6 +12,7 @@ func TestMCP011(t *testing.T) {
 		name     string
 		server   parser.Server
 		wantHits int
+		wantSev  Severity
 	}{
 		{
 			name: "hardcoded user:pass in url userinfo",
@@ -121,6 +122,49 @@ func TestMCP011(t *testing.T) {
 			},
 			wantHits: 0,
 		},
+		{
+			name: "placeholder passwords in userinfo ignored",
+			server: parser.Server{
+				Name:    "db",
+				Command: "mcp-db",
+				Args: []string{
+					"postgresql://admin:<password>@db.example.com/app",
+					"postgresql://admin:your_password@db.example.com/app",
+					"postgresql://admin:[PASSWORD]@db.example.com/app",
+				},
+			},
+			wantHits: 0,
+		},
+		{
+			name: "localhost postgres credentials downgraded to warning",
+			server: parser.Server{
+				Name:    "local-db",
+				Command: "mcp-db",
+				Args:    []string{"postgresql://admin:s3cr3tpass@localhost:5432/app"},
+			},
+			wantHits: 1,
+			wantSev:  SeverityWarning,
+		},
+		{
+			name: "host.docker.internal credentials downgraded to warning",
+			server: parser.Server{
+				Name:    "docker-db",
+				Command: "mcp-db",
+				Args:    []string{"postgresql://admin:s3cr3tpass@host.docker.internal:5432/app"},
+			},
+			wantHits: 1,
+			wantSev:  SeverityWarning,
+		},
+		{
+			name: "dev default postgres:postgres credentials downgraded to warning",
+			server: parser.Server{
+				Name:    "dev-db",
+				Command: "mcp-db",
+				Args:    []string{"postgresql://postgres:postgres@db.dev.internal:5432/app"},
+			},
+			wantHits: 1,
+			wantSev:  SeverityWarning,
+		},
 	}
 
 	runner := NewRunner(MCP011{})
@@ -132,8 +176,12 @@ func TestMCP011(t *testing.T) {
 				t.Fatalf("got %d findings (%+v), want %d", len(got), got, tc.wantHits)
 			}
 			if tc.wantHits == 1 {
-				if got[0].RuleID != "MCP011" || got[0].Severity != SeverityError {
-					t.Errorf("unexpected finding metadata: %+v", got[0])
+				wantSev := tc.wantSev
+				if wantSev == "" {
+					wantSev = SeverityError
+				}
+				if got[0].RuleID != "MCP011" || got[0].Severity != wantSev {
+					t.Errorf("unexpected finding metadata: got %+v, want severity %q", got[0], wantSev)
 				}
 				if strings.Contains(got[0].Message, "s3cr3tpass") || strings.Contains(got[0].Message, "live-secret-999") {
 					t.Errorf("finding message leaked secret value: %q", got[0].Message)

@@ -33,6 +33,17 @@ var extraSensitiveQueryKeys = map[string]struct{}{
 	"pwd":          {},
 }
 
+var devDefaultCredPairs = map[[2]string]bool{
+	{"postgres", "postgres"}: true,
+	{"root", "root"}:         true,
+	{"user", "pass"}:         true,
+	{"user", "password"}:     true,
+	{"admin", "admin"}:       true,
+	{"admin", "password"}:    true,
+	{"test", "test"}:         true,
+	{"dev", "dev"}:           true,
+}
+
 // Check inspects server URLs and URL-valued arguments for hardcoded credentials.
 func (MCP011) Check(cfg *parser.Config) []Finding {
 	var findings []Finding
@@ -55,17 +66,23 @@ func checkURLCredentials(srv parser.Server, location, rawURL string) []Finding {
 		return nil
 	}
 
+	localHost := isLocalOrDevHost(u.Hostname())
 	var findings []Finding
 	if u.User != nil {
 		pass, hasPass := u.User.Password()
 		user := u.User.Username()
 		if (hasPass && pass != "" && !isDynamicReference(pass) && !isPlaceholderValue(pass)) ||
 			(!hasPass && user != "" && !isDynamicReference(user) && !isPlaceholderValue(user) && hasSecretPrefix(user)) {
+			sev := SeverityError
+			if localHost || (hasPass && isDevDefaultCredentials(user, pass)) {
+				sev = SeverityWarning
+			}
 			findings = append(findings, Finding{
-				Message: fmt.Sprintf("server %q has hardcoded credentials in %s userinfo", srv.Name, location),
-				Hint:    "Move credentials to environment variables (${ENV_VAR}) or headers instead of embedding them in URLs",
-				Server:  srv.Name,
-				Line:    srv.Line,
+				Severity: sev,
+				Message:  fmt.Sprintf("server %q has hardcoded credentials in %s userinfo", srv.Name, location),
+				Hint:     "Move credentials to environment variables (${ENV_VAR}) or headers instead of embedding them in URLs",
+				Server:   srv.Name,
+				Line:     srv.Line,
 			})
 		}
 	}
@@ -78,11 +95,16 @@ func checkURLCredentials(srv parser.Server, location, rawURL string) []Finding {
 				continue
 			}
 			if hasSecretPrefix(val) || (isSensitiveQueryKey(key) && !isNonSecretConfigValue(val)) {
+				sev := SeverityError
+				if localHost {
+					sev = SeverityWarning
+				}
 				findings = append(findings, Finding{
-					Message: fmt.Sprintf("server %q has hardcoded credential in %s query parameter %q", srv.Name, location, key),
-					Hint:    "Pass tokens via Authorization headers with ${ENV_VAR} instead of URL query parameters",
-					Server:  srv.Name,
-					Line:    srv.Line,
+					Severity: sev,
+					Message:  fmt.Sprintf("server %q has hardcoded credential in %s query parameter %q", srv.Name, location, key),
+					Hint:     "Pass tokens via Authorization headers with ${ENV_VAR} instead of URL query parameters",
+					Server:   srv.Name,
+					Line:     srv.Line,
 				})
 				break
 			}
@@ -90,6 +112,21 @@ func checkURLCredentials(srv parser.Server, location, rawURL string) []Finding {
 	}
 
 	return findings
+}
+
+func isLocalOrDevHost(host string) bool {
+	if isLoopbackHost(host) {
+		return true
+	}
+	switch strings.ToLower(host) {
+	case "0.0.0.0", "::", "host.docker.internal", "gateway.docker.internal":
+		return true
+	}
+	return false
+}
+
+func isDevDefaultCredentials(user, pass string) bool {
+	return devDefaultCredPairs[[2]string{strings.ToLower(user), strings.ToLower(pass)}]
 }
 
 func isSensitiveQueryKey(key string) bool {

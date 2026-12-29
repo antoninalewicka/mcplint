@@ -393,7 +393,7 @@ Good:
 
 **Hardcoded credentials in URL** (`error`)
 
-Passwords in URL userinfo (`https://user:pass@host/mcp`, `postgresql://admin:pass@db/app`) and tokens in query parameters (`?api_key=...`, `?token=...`) end up in git history and server logs.
+Passwords in URL userinfo (`https://user:pass@host/mcp`, `postgresql://admin:pass@db/app`) and tokens in query parameters (`?api_key=...`, `?token=...`) end up in git history and server logs. Local/dev hosts (`localhost`, `127.0.0.1`, `0.0.0.0`, `host.docker.internal`) and common dev defaults (`postgres:postgres`, `root:root`, `user:pass`) are downgraded to `warning`.
 
 Put tokens in `headers` using `${ENV_VAR}` or `${input:...}` and keep passwords out of literal connection strings.
 
