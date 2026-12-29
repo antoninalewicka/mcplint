@@ -84,9 +84,9 @@ Good:
 
 ## MCP003
 
-**Hardcoded secret in `env` or `headers`** (`error`)
+**Hardcoded secret in `env`, `headers`, or `args`** (`error`)
 
-MCP configs like `.mcp.json` and `.vscode/mcp.json` are often committed to Git. Literal API keys, bearer tokens, or passwords in `env` or `headers` end up in repository history.
+MCP configs like `.mcp.json` and `.vscode/mcp.json` are often committed to Git. Literal API keys, bearer tokens, or passwords in `env`, `headers`, or CLI flags in `args` (such as `--api-key`, `--token`, `--password`, `--header`, or Docker `-e KEY=VALUE`) end up in repository history — and CLI arguments are also exposed in local process lists (`ps`).
 
 Use environment variables (`${VAR}`) or editor input prompts (`${input:...}`) instead.
 

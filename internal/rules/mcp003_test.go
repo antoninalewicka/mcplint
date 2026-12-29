@@ -212,3 +212,106 @@ func TestMCP003(t *testing.T) {
 		})
 	}
 }
+
+func TestMCP003Args(t *testing.T) {
+	tests := []struct {
+		name     string
+		args     []string
+		wantHits int
+	}{
+		{
+			name:     "separate --api-key flag with literal value",
+			args:     []string{"-y", "@example/mcp@1.0.0", "--api-key", "sk-live-RealSecretKey1234567890"},
+			wantHits: 1,
+		},
+		{
+			name:     "inline --token=value flag with literal value",
+			args:     []string{"--token=ghp_1234567890abcdef1234567890abcdef1234"},
+			wantHits: 1,
+		},
+		{
+			name:     "inline --password=value flag with literal value",
+			args:     []string{"--password=MyProdPassword99!"},
+			wantHits: 1,
+		},
+		{
+			name:     "docker -e API_KEY=literal flagged",
+			args:     []string{"run", "-i", "--rm", "-e", "API_KEY=super-secret-value-999", "ghcr.io/org/srv:1.0.0"},
+			wantHits: 1,
+		},
+		{
+			name:     "docker -e API_KEY passthrough without value allowed",
+			args:     []string{"run", "-i", "--rm", "-e", "API_KEY", "ghcr.io/org/srv:1.0.0"},
+			wantHits: 0,
+		},
+		{
+			name:     "--header Authorization Bearer literal flagged",
+			args:     []string{"mcp-remote@0.1.16", "https://api.example.com/mcp", "--header", "Authorization: Bearer super-secret-token-12345"},
+			wantHits: 1,
+		},
+		{
+			name:     "--header Authorization Bearer env var allowed",
+			args:     []string{"mcp-remote@0.1.16", "https://api.example.com/mcp", "--header", "Authorization: Bearer ${API_TOKEN}"},
+			wantHits: 0,
+		},
+		{
+			name:     "--api-key with env reference allowed",
+			args:     []string{"--api-key", "${MY_API_KEY}"},
+			wantHits: 0,
+		},
+		{
+			name:     "--api-key with placeholder allowed",
+			args:     []string{"--api-key", "YOUR_API_KEY"},
+			wantHits: 0,
+		},
+		{
+			name:     "--private-key with file path allowed",
+			args:     []string{"--private-key", "/etc/certs/client.pem"},
+			wantHits: 0,
+		},
+		{
+			name:     "--auth-mode oauth2 allowed",
+			args:     []string{"--auth-mode", "oauth2"},
+			wantHits: 0,
+		},
+		{
+			name:     "--max-tokens 4096 allowed",
+			args:     []string{"--max-tokens", "4096"},
+			wantHits: 0,
+		},
+		{
+			name:     "standalone known secret prefix flagged",
+			args:     []string{"--connect", "ghp_1234567890abcdef1234567890abcdef1234"},
+			wantHits: 1,
+		},
+		{
+			name:     "URL with query token left to MCP011 (no duplicate)",
+			args:     []string{"https://mcp.example.com/sse?api_key=sk-live-RealSecretKey1234567890"},
+			wantHits: 0,
+		},
+	}
+
+	runner := NewRunner(MCP003{})
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg := &parser.Config{
+				Path: ".mcp.json",
+				Servers: []parser.Server{
+					{Name: "srv", Command: "mcp", Args: tc.args, Line: 5},
+				},
+			}
+			got := runner.Run(cfg)
+			if len(got) != tc.wantHits {
+				t.Fatalf("got %d findings (%+v), want %d", len(got), got, tc.wantHits)
+			}
+			for _, f := range got {
+				if strings.Contains(f.Message, "RealSecretKey") ||
+					strings.Contains(f.Message, "ghp_") ||
+					strings.Contains(f.Message, "MyProdPassword") ||
+					strings.Contains(f.Message, "super-secret") {
+					t.Errorf("finding message leaked secret value: %q", f.Message)
+				}
+			}
+		})
+	}
+}

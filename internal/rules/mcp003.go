@@ -12,7 +12,7 @@ import (
 	"github.com/antoninalewicka/mcplint/internal/parser"
 )
 
-// MCP003 detects hardcoded secrets in server env variables and HTTP headers.
+// MCP003 detects hardcoded secrets in server env variables, HTTP headers, and CLI args.
 type MCP003 struct{}
 
 // ID returns the rule identifier.
@@ -20,7 +20,7 @@ func (MCP003) ID() string { return "MCP003" }
 
 // Description returns a short summary of the rule.
 func (MCP003) Description() string {
-	return "Secrets in env and headers must reference environment variables or inputs, not hardcoded values"
+	return "Secrets in env, headers, and CLI args must reference environment variables or inputs, not hardcoded values"
 }
 
 // DefaultSeverity returns the default severity for MCP003.
@@ -116,12 +116,13 @@ var nonSecretConfigWords = map[string]bool{
 
 var versionStringRe = regexp.MustCompile(`^v?\d+\.\d+(?:\.\d+)?(?:-[0-9A-Za-z.-]+)?$`)
 
-// Check inspects env and headers for hardcoded secrets while allowing ${VAR} and ${input:...} references.
+// Check inspects env, headers, and CLI args for hardcoded secrets while allowing ${VAR} and ${input:...} references.
 func (MCP003) Check(cfg *parser.Config) []Finding {
 	var findings []Finding
 	for _, srv := range cfg.Servers {
 		findings = append(findings, checkSecretMap(srv, "env", srv.Env)...)
 		findings = append(findings, checkSecretMap(srv, "headers", srv.Headers)...)
+		findings = append(findings, checkSecretArgs(srv)...)
 	}
 	return findings
 }
@@ -129,11 +130,7 @@ func (MCP003) Check(cfg *parser.Config) []Finding {
 func checkSecretMap(srv parser.Server, section string, values map[string]string) []Finding {
 	var findings []Finding
 	for _, key := range slices.Sorted(maps.Keys(values)) {
-		val := strings.TrimSpace(values[key])
-		if val == "" || isDynamicReference(val) || isPlaceholderValue(val) {
-			continue
-		}
-		if hasSecretPrefix(val) || (isSensitiveKey(key) && !isNonSecretConfigValue(val)) {
+		if isHardcodedSecret(key, values[key]) {
 			findings = append(findings, Finding{
 				Message: fmt.Sprintf("server %q has hardcoded secret in %s.%s", srv.Name, section, key),
 				Hint:    "Use an environment variable (${ENV_VAR}) or VS Code input (${input:secret-id}) instead of a literal value",
@@ -143,6 +140,122 @@ func checkSecretMap(srv parser.Server, section string, values map[string]string)
 		}
 	}
 	return findings
+}
+
+func isHardcodedSecret(key, rawVal string) bool {
+	val := strings.TrimSpace(rawVal)
+	if val == "" || isDynamicReference(val) || isPlaceholderValue(val) {
+		return false
+	}
+	return hasSecretPrefix(val) || (isSensitiveKey(key) && !isNonSecretConfigValue(val))
+}
+
+func checkSecretArgs(srv parser.Server) []Finding {
+	const argHint = "Pass secrets via env (${ENV_VAR}) or ${input:...} instead of CLI args (which are also visible in process lists)"
+	var findings []Finding
+	args := srv.Args
+
+	for i := 0; i < len(args); i++ {
+		arg := strings.TrimSpace(args[i])
+		if arg == "" {
+			continue
+		}
+
+		// Docker/container env flags: -e KEY=VALUE, --env KEY=VALUE, --env=KEY=VALUE.
+		if envPair, consumedNext, ok := extractFlagValue(args, i, "-e", "--env"); ok {
+			if consumedNext {
+				i++
+			}
+			if k, v, hasEq := strings.Cut(envPair, "="); hasEq && isHardcodedSecret(k, v) {
+				findings = append(findings, Finding{
+					Message: fmt.Sprintf("server %q has hardcoded secret in args (-e %s)", srv.Name, k),
+					Hint:    argHint,
+					Server:  srv.Name,
+					Line:    srv.Line,
+				})
+			}
+			continue
+		}
+
+		// HTTP header flags: --header "Authorization: Bearer ...", -H "X-API-Key: ...".
+		if headerVal, consumedNext, ok := extractFlagValue(args, i, "-H", "--header"); ok {
+			if consumedNext {
+				i++
+			}
+			if hName, hVal, hasColon := strings.Cut(headerVal, ":"); hasColon && isHardcodedSecret(hName, hVal) {
+				findings = append(findings, Finding{
+					Message: fmt.Sprintf("server %q has hardcoded secret in args (--header %s)", srv.Name, strings.TrimSpace(hName)),
+					Hint:    argHint,
+					Server:  srv.Name,
+					Line:    srv.Line,
+				})
+			}
+			continue
+		}
+
+		// Generic CLI flags: --api-key=VALUE, --token VALUE, --password=VALUE, etc.
+		if strings.HasPrefix(arg, "-") {
+			flagPart, valPart, hasEq := strings.Cut(arg, "=")
+			flagKey := strings.TrimLeft(flagPart, "-")
+			if flagKey == "" {
+				continue
+			}
+			if hasEq {
+				if isHardcodedSecret(flagKey, valPart) {
+					findings = append(findings, Finding{
+						Message: fmt.Sprintf("server %q has hardcoded secret in args (%s)", srv.Name, flagPart),
+						Hint:    argHint,
+						Server:  srv.Name,
+						Line:    srv.Line,
+					})
+				}
+				continue
+			}
+			if isSensitiveKey(flagKey) && i+1 < len(args) {
+				next := strings.TrimSpace(args[i+1])
+				if next != "" && !strings.HasPrefix(next, "-") {
+					if isHardcodedSecret(flagKey, next) {
+						findings = append(findings, Finding{
+							Message: fmt.Sprintf("server %q has hardcoded secret in args (%s)", srv.Name, flagPart),
+							Hint:    argHint,
+							Server:  srv.Name,
+							Line:    srv.Line,
+						})
+					}
+					i++
+					continue
+				}
+			}
+			continue
+		}
+
+		// Standalone argument with a known high-confidence secret prefix (skip URLs handled by MCP011).
+		if !strings.Contains(arg, "://") && !isDynamicReference(arg) && !isPlaceholderValue(arg) && hasSecretPrefix(arg) {
+			findings = append(findings, Finding{
+				Message: fmt.Sprintf("server %q has hardcoded secret in args", srv.Name),
+				Hint:    argHint,
+				Server:  srv.Name,
+				Line:    srv.Line,
+			})
+		}
+	}
+	return findings
+}
+
+func extractFlagValue(args []string, idx int, names ...string) (val string, consumedNext bool, ok bool) {
+	arg := strings.TrimSpace(args[idx])
+	for _, name := range names {
+		if arg == name {
+			if idx+1 < len(args) {
+				return strings.TrimSpace(args[idx+1]), true, true
+			}
+			return "", false, false
+		}
+		if strings.HasPrefix(arg, name+"=") {
+			return strings.TrimSpace(arg[len(name)+1:]), false, true
+		}
+	}
+	return "", false, false
 }
 
 func isDynamicReference(val string) bool {
