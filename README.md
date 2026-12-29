@@ -75,7 +75,7 @@ See [docs/rules.md](docs/rules.md) for rationale and bad/good examples for each 
 
 | Rule | Severity | Description |
 | --- | --- | --- |
-| [`MCP001`](docs/rules.md#mcp001) | `error` | Unpinned `npx`, `uvx`, or `bunx` package (missing exact version) |
+| [`MCP001`](docs/rules.md#mcp001) | `error` | Unpinned package runner (`npx`, `uvx`, `bunx`, `pnpm dlx`, `yarn dlx`, `pipx run`, `go run`, `deno run`) |
 | [`MCP002`](docs/rules.md#mcp002) | `error` | Unpinned Docker/Podman image (`:latest` or missing tag/digest) |
 | [`MCP003`](docs/rules.md#mcp003) | `error` | Hardcoded secret in `env` or `headers` (allows `${ENV}` and `${input:...}`) |
 | [`MCP004`](docs/rules.md#mcp004) | `error` | Unencrypted `http://` URL for a remote MCP server (localhost allowed) |

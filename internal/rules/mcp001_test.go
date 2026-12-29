@@ -62,6 +62,76 @@ func TestMCP001(t *testing.T) {
 			server:   parser.Server{Name: "node", Command: "node", Args: []string{"server.js"}},
 			wantHits: 0,
 		},
+		{
+			name:     "pnpm dlx unpinned package",
+			server:   parser.Server{Name: "pnpm", Command: "pnpm", Args: []string{"dlx", "@modelcontextprotocol/server-filesystem"}},
+			wantHits: 1,
+		},
+		{
+			name:     "pnpm dlx pinned package",
+			server:   parser.Server{Name: "pnpm", Command: "pnpm", Args: []string{"dlx", "@modelcontextprotocol/server-filesystem@0.6.2"}},
+			wantHits: 0,
+		},
+		{
+			name:     "yarn dlx unpinned package",
+			server:   parser.Server{Name: "yarn", Command: "yarn", Args: []string{"dlx", "mcp-server"}},
+			wantHits: 1,
+		},
+		{
+			name:     "yarn dlx pinned package",
+			server:   parser.Server{Name: "yarn", Command: "yarn", Args: []string{"dlx", "mcp-server@1.2.3"}},
+			wantHits: 0,
+		},
+		{
+			name:     "pipx run unpinned package",
+			server:   parser.Server{Name: "pipx", Command: "pipx", Args: []string{"run", "mcp-server-git"}},
+			wantHits: 1,
+		},
+		{
+			name:     "pipx run pinned via --spec",
+			server:   parser.Server{Name: "pipx", Command: "pipx", Args: []string{"run", "--spec", "mcp-server-git==0.6.1", "mcp-server-git"}},
+			wantHits: 0,
+		},
+		{
+			name:     "go run @latest is unpinned",
+			server:   parser.Server{Name: "go", Command: "go", Args: []string{"run", "github.com/org/mcp-server@latest"}},
+			wantHits: 1,
+		},
+		{
+			name:     "go run exact semver is pinned",
+			server:   parser.Server{Name: "go", Command: "go", Args: []string{"run", "github.com/org/mcp-server@v1.4.2"}},
+			wantHits: 0,
+		},
+		{
+			name:     "go run local file ignored",
+			server:   parser.Server{Name: "go-local", Command: "go", Args: []string{"run", "./cmd/mcp"}},
+			wantHits: 0,
+		},
+		{
+			name:     "deno run unpinned https URL",
+			server:   parser.Server{Name: "deno-url", Command: "deno", Args: []string{"run", "--allow-net", "https://example.com/mcp/server.ts"}},
+			wantHits: 1,
+		},
+		{
+			name:     "deno run versioned https URL pinned",
+			server:   parser.Server{Name: "deno-url-pin", Command: "deno", Args: []string{"run", "--allow-net", "https://deno.land/x/mcp@1.2.3/mod.ts"}},
+			wantHits: 0,
+		},
+		{
+			name:     "deno run unpinned npm specifier",
+			server:   parser.Server{Name: "deno-npm", Command: "deno", Args: []string{"run", "npm:@modelcontextprotocol/server-filesystem"}},
+			wantHits: 1,
+		},
+		{
+			name:     "deno run pinned jsr specifier",
+			server:   parser.Server{Name: "deno-jsr", Command: "deno", Args: []string{"run", "jsr:@std/http@1.0.0"}},
+			wantHits: 0,
+		},
+		{
+			name:     "deno run local script ignored",
+			server:   parser.Server{Name: "deno-local", Command: "deno", Args: []string{"run", "server.ts"}},
+			wantHits: 0,
+		},
 	}
 
 	runner := NewRunner(MCP001{})

@@ -9,11 +9,11 @@
 
 ## MCP001
 
-**Unpinned `npx`, `uvx`, or `bunx` package** (`error`)
+**Unpinned package runner** (`error`)
 
-Running `npx -y <pkg>`, `uvx <pkg>`, or `bunx <pkg>` without a version pulls whatever is currently latest on npm or PyPI every time the MCP client starts. If the package is taken over, the next start runs the malicious release locally.
+Running `npx`, `uvx`, `bunx`, `pnpm dlx`, `yarn dlx`, `pipx run`, `go run`, or `deno run` against a remote package or URL without an exact version pulls whatever is currently latest every time the MCP client starts. If the package is taken over, the next start runs the malicious release locally.
 
-Pin an exact version (`@x.y.z` for npm/bun, `==x.y.z` for `uvx`).
+Pin an exact version (`@x.y.z` for npm/bun/pnpm/yarn/deno, `==x.y.z` for `uvx`/`pipx run`, `@vX.Y.Z` for `go run`).
 
 Bad:
 
