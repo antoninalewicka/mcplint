@@ -83,7 +83,7 @@ See [docs/rules.md](docs/rules.md) for rationale and bad/good examples for each 
 | [`MCP006`](docs/rules.md#mcp006) | `error` | Overly broad filesystem path in server arguments (`/`, `~`, `$HOME`, `C:\`) |
 | [`MCP007`](docs/rules.md#mcp007) | `error` | Dangerous execution flags (`--privileged`, `--allow-all`, `--no-sandbox`, `-v /:/...`) |
 | [`MCP008`](docs/rules.md#mcp008) | `info` | Remote `https://` MCP server without static authentication headers |
-| [`MCP009`](docs/rules.md#mcp009) | `warning` | Shell wrapper invocation (`sh -c`, `bash -c`, `cmd /c`, `powershell -Command`) |
+| [`MCP009`](docs/rules.md#mcp009) | `warning` | Shell wrapper or inline code execution (`sh -c`, `cmd /c`, `npx -c`, `node -e`, `python -c`, `ruby -e`) |
 | [`MCP010`](docs/rules.md#mcp010) | `error` | Dangerous environment variable (`NODE_TLS_REJECT_UNAUTHORIZED=0`, `LD_PRELOAD`, `NODE_OPTIONS=--require`) |
 | [`MCP011`](docs/rules.md#mcp011) | `error` | Hardcoded credentials in URL userinfo or query parameters (`user:pass@host`, `?api_key=...`) |
 | [`MCP012`](docs/rules.md#mcp012) | `error` | Sensitive container mounts (`docker.sock`, `~/.ssh`, `~/.aws`) or disabled isolation (`--network=host`, `--cap-add=SYS_ADMIN`, `-u 0`) |

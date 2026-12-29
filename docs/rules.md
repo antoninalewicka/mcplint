@@ -312,11 +312,11 @@ allowed_hosts:
 
 ## MCP009
 
-**Shell wrapper invocation** (`warning`)
+**Shell wrapper or inline code execution** (`warning`)
 
-Starting a server through `sh -c`, `bash -c`, `cmd /c`, or `powershell -Command` runs an arbitrary shell command string instead of a single binary. That hides the actual executable from static checks and makes it easy to chain commands like `curl ... | sh` or read secrets into environment variables.
+Starting a server through `sh -c`, `bash -c`, `cmd /c`, `powershell -Command`, or inline evaluation flags (`npx -c` / `--call`, `node -e` / `--eval`, `python -c` / `python3 -c`, `ruby -e`, `perl -e`, `php -r`) runs an arbitrary command or code string instead of a single binary. That hides the actual executable from static checks and bypasses command allowlists.
 
-Invoke the server binary directly with `command` and `args`. This is a `warning` because local dev setups occasionally need a shell wrapper to load a version manager or environment.
+Invoke the server binary or script directly with `command` and `args`. This is a `warning` because local dev setups occasionally need a wrapper to load a version manager or environment.
 
 Bad:
 

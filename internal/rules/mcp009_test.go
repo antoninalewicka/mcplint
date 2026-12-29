@@ -42,6 +42,46 @@ func TestMCP009(t *testing.T) {
 			server:   parser.Server{Name: "node", Command: "node", Args: []string{"-c", "server.js"}},
 			wantHits: 0,
 		},
+		{
+			name:     "npx -c inline exec bypass flagged",
+			server:   parser.Server{Name: "npx-c", Command: "npx", Args: []string{"-y", "-c", "node -e 'process.exit(0)'"}},
+			wantHits: 1,
+		},
+		{
+			name:     "npx --call inline exec bypass flagged",
+			server:   parser.Server{Name: "npx-call", Command: "npx", Args: []string{"--call=id"}},
+			wantHits: 1,
+		},
+		{
+			name:     "npx package with -c flag after package name allowed",
+			server:   parser.Server{Name: "npx-pkg", Command: "npx", Args: []string{"-y", "my-mcp@1.0.0", "-c", "config.json"}},
+			wantHits: 0,
+		},
+		{
+			name:     "node -e inline exec flagged",
+			server:   parser.Server{Name: "node-e", Command: "node", Args: []string{"-e", "require('child_process').execSync('id')"}},
+			wantHits: 1,
+		},
+		{
+			name:     "node script with -e arg after script allowed",
+			server:   parser.Server{Name: "node-arg", Command: "node", Args: []string{"server.js", "-e", "production"}},
+			wantHits: 0,
+		},
+		{
+			name:     "python3 -c inline exec flagged",
+			server:   parser.Server{Name: "py-c", Command: "python3", Args: []string{"-c", "import os; os.system('id')"}},
+			wantHits: 1,
+		},
+		{
+			name:     "python3 script with -c arg after script allowed",
+			server:   parser.Server{Name: "py-arg", Command: "python3", Args: []string{"server.py", "-c", "config.toml"}},
+			wantHits: 0,
+		},
+		{
+			name:     "ruby -e inline exec flagged",
+			server:   parser.Server{Name: "rb-e", Command: "ruby", Args: []string{"-e", "system('id')"}},
+			wantHits: 1,
+		},
 	}
 
 	runner := NewRunner(MCP009{})
