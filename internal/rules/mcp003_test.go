@@ -137,6 +137,60 @@ func TestMCP003(t *testing.T) {
 			},
 			wantHits: 1,
 		},
+		{
+			name: "extended placeholders and truncated tokens ignored",
+			server: parser.Server{
+				Name: "templates",
+				Env: map[string]string{
+					"DOCUMENT_TOKEN":  "MY_TOKEN",
+					"OPENAI_API_KEY":  "sk-...",
+					"ANTHROPIC_KEY":   "sk-ant-...",
+					"GITHUB_TOKEN":    "ghp_...",
+					"RUSTUNNEL_TOKEN": "REPLACE_WITH_TOKEN",
+					"SERVICE_API_KEY": "PASTE_YOUR_KEY",
+					"BRACKET_TOKEN":   "[API_KEY]",
+					"MASKED_PROJ_KEY": "sk-proj-xxxxxxxxxxxx",
+				},
+				Headers: map[string]string{
+					"Authorization": "Bearer xxxxxx",
+				},
+			},
+			wantHits: 0,
+		},
+		{
+			name: "credential file paths and cloud provider names ignored",
+			server: parser.Server{
+				Name: "cloud",
+				Env: map[string]string{
+					"GOOGLE_APPLICATION_CREDENTIALS": ".secrets/bbplayer-ga4-mcp-sa.json",
+					"TLS_PRIVATE_KEY":                "/Users/dev/.certs/client.pem",
+					"AZURE_TOKEN_CREDENTIALS":        "AzureCliCredential",
+					"DEFAULT_CREDENTIAL":             "DefaultAzureCredential",
+					"ENV_SECRET_FILE":                "./config/.env",
+				},
+			},
+			wantHits: 0,
+		},
+		{
+			name: "non-secret token limit keys and short low-entropy words ignored",
+			server: parser.Server{
+				Name: "limits",
+				Env: map[string]string{
+					"TOKEN_LIMIT":  "128000",
+					"TOKEN_BUDGET": "500000",
+					"AUTH_SECRET":  "testing",
+				},
+			},
+			wantHits: 0,
+		},
+		{
+			name: "short high-entropy secret still flagged",
+			server: parser.Server{
+				Name: "short-real",
+				Env:  map[string]string{"DB_PASSWORD": "s3cr3tP@ss!"},
+			},
+			wantHits: 1,
+		},
 	}
 
 	runner := NewRunner(MCP003{})

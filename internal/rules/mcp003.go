@@ -3,6 +3,7 @@ package rules
 import (
 	"fmt"
 	"maps"
+	"math"
 	"regexp"
 	"slices"
 	"strings"
@@ -48,6 +49,16 @@ var sensitiveKeyPairs = map[[2]string]bool{
 	{"CLIENT", "KEY"}:  true,
 }
 
+var nonSecretTokenQualifiers = map[string]bool{
+	"LIMIT":  true,
+	"MAX":    true,
+	"MIN":    true,
+	"COUNT":  true,
+	"BUDGET": true,
+	"LENGTH": true,
+	"SIZE":   true,
+}
+
 var secretValuePrefixes = []string{
 	"ghp_", "gho_", "ghu_", "ghs_", "github_pat_",
 	"sk_live_", "sk_test_", "sk-",
@@ -59,8 +70,11 @@ var placeholderSubstrings = []string{
 	"YOUR_", "YOUR-",
 	"PLACEHOLDER", "CHANGEME",
 	"REPLACE_ME", "REPLACE-ME",
+	"REPLACE_WITH_", "REPLACE-WITH-",
 	"INSERT_", "INSERT-",
-	"ENTER_", "PUT_YOUR",
+	"ENTER_", "ENTER-",
+	"PUT_YOUR", "PUT-YOUR",
+	"PASTE_YOUR", "PASTE-YOUR",
 }
 
 var placeholderExact = map[string]bool{
@@ -71,6 +85,20 @@ var placeholderExact = map[string]bool{
 	"your-token":  true,
 	"your_secret": true,
 	"your-secret": true,
+	"my_token":    true,
+	"my-token":    true,
+	"my_secret":   true,
+	"my-secret":   true,
+	"my_api_key":  true,
+	"my-api-key":  true,
+	"my_key":      true,
+	"my-key":      true,
+	"my_password": true,
+	"my-password": true,
+}
+
+var credentialFileExtensions = []string{
+	".json", ".pem", ".key", ".crt", ".p12", ".pfx", ".env",
 }
 
 var nonSecretConfigWords = map[string]bool{
@@ -140,15 +168,25 @@ func stripAuthScheme(val string) string {
 
 func isSensitiveKey(key string) bool {
 	tokens := splitKeyTokens(key)
+	hasTokenOnly := false
+	hasNonSecretQualifier := false
+
 	for i, tok := range tokens {
+		if nonSecretTokenQualifiers[tok] {
+			hasNonSecretQualifier = true
+		}
 		if sensitiveSingleTokens[tok] {
+			if tok == "TOKEN" {
+				hasTokenOnly = true
+				continue
+			}
 			return true
 		}
 		if i+1 < len(tokens) && sensitiveKeyPairs[[2]string{tok, tokens[i+1]}] {
 			return true
 		}
 	}
-	return false
+	return hasTokenOnly && !hasNonSecretQualifier
 }
 
 func splitKeyTokens(key string) []string {
@@ -197,7 +235,11 @@ func isPlaceholderValue(val string) bool {
 		return false
 	}
 	if (strings.HasPrefix(trimmed, "<") && strings.HasSuffix(trimmed, ">")) ||
-		(strings.HasPrefix(trimmed, "{{") && strings.HasSuffix(trimmed, "}}")) {
+		(strings.HasPrefix(trimmed, "{{") && strings.HasSuffix(trimmed, "}}")) ||
+		(strings.HasPrefix(trimmed, "[") && strings.HasSuffix(trimmed, "]")) {
+		return true
+	}
+	if strings.HasSuffix(trimmed, "...") || strings.HasSuffix(trimmed, "…") {
 		return true
 	}
 
@@ -217,7 +259,7 @@ func isPlaceholderValue(val string) bool {
 	}
 
 	body := stripKnownSecretPrefix(trimmed)
-	return isRepeatedCharBody(body)
+	return isRepeatedCharBody(body) || hasRepeatedCharRun(body, 6)
 }
 
 func stripKnownSecretPrefix(val string) string {
@@ -249,6 +291,23 @@ func isRepeatedCharBody(s string) bool {
 	return count >= 4
 }
 
+func hasRepeatedCharRun(s string, minRun int) bool {
+	var prev rune
+	run := 0
+	for _, r := range s {
+		if r == prev {
+			run++
+			if run >= minRun {
+				return true
+			}
+		} else {
+			prev = r
+			run = 1
+		}
+	}
+	return false
+}
+
 func isNonSecretConfigValue(val string) bool {
 	trimmed := strings.TrimSpace(stripAuthScheme(val))
 	if len(trimmed) < 6 {
@@ -257,5 +316,86 @@ func isNonSecretConfigValue(val string) bool {
 	if nonSecretConfigWords[strings.ToLower(trimmed)] {
 		return true
 	}
-	return versionStringRe.MatchString(trimmed)
+	if versionStringRe.MatchString(trimmed) {
+		return true
+	}
+	if isFilePathValue(trimmed) || isCredentialProviderName(trimmed) {
+		return true
+	}
+	return len(trimmed) < 16 && isSingleCharClass(trimmed) && shannonEntropy(trimmed) < 2.6
+}
+
+func isSingleCharClass(s string) bool {
+	var hasLower, hasUpper, hasDigit, hasOther bool
+	for _, r := range s {
+		switch {
+		case unicode.IsLower(r):
+			hasLower = true
+		case unicode.IsUpper(r):
+			hasUpper = true
+		case unicode.IsDigit(r):
+			hasDigit = true
+		default:
+			hasOther = true
+		}
+	}
+	classes := 0
+	for _, present := range []bool{hasLower, hasUpper, hasDigit, hasOther} {
+		if present {
+			classes++
+		}
+	}
+	return classes <= 1
+}
+
+func isFilePathValue(val string) bool {
+	if strings.ContainsAny(val, " \t") {
+		return false
+	}
+	for _, prefix := range []string{"/", "./", "../", "~/"} {
+		if strings.HasPrefix(val, prefix) {
+			return true
+		}
+	}
+	lower := strings.ToLower(val)
+	for _, ext := range credentialFileExtensions {
+		if strings.HasSuffix(lower, ext) {
+			return true
+		}
+	}
+	return false
+}
+
+func isCredentialProviderName(val string) bool {
+	if !strings.HasSuffix(val, "Credential") && !strings.HasSuffix(val, "Credentials") {
+		return false
+	}
+	for i, r := range val {
+		if !unicode.IsLetter(r) {
+			return false
+		}
+		if i == 0 && !unicode.IsUpper(r) {
+			return false
+		}
+	}
+	return len(val) > len("Credential")
+}
+
+func shannonEntropy(s string) float64 {
+	if len(s) == 0 {
+		return 0
+	}
+	counts := make(map[rune]int)
+	total := 0
+	for _, r := range s {
+		counts[r]++
+		total++
+	}
+	var entropy float64
+	fTotal := float64(total)
+	for _, c := range counts {
+		p := float64(c) / fTotal
+		entropy -= p * math.Log2(p)
+	}
+	return entropy
 }
