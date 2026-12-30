@@ -12,11 +12,11 @@ Written in Go. Supports JSON and JSONC (comments and trailing commas), runs offl
 
 ## What it catches
 
-- Unpinned `npx`, `uvx`, `bunx`, and Docker/Podman images (`:latest` or untagged)
-- Hardcoded tokens and API keys in `env` and `headers`
-- Remote `http://` endpoints and cloud metadata addresses (`169.254.169.254`, `metadata.google.internal`)
-- Overly broad filesystem paths (`/`, `~`, `$HOME`, `C:\`) and dangerous flags (`--privileged`, `--no-sandbox`, `-v /:/...`)
-- Unauthenticated remote `https://` servers and shell wrappers (`sh -c`, `bash -c`)
+- Unpinned package runners (`npx`, `uvx`, `bunx`, `pnpm dlx`, `yarn dlx`, `pipx run`, `go run`, `deno run`) and Docker/Podman images (`:latest` or untagged)
+- Hardcoded tokens, passwords, and API keys in `env`, `headers`, CLI `args`, and URLs
+- Remote `http://` endpoints, vulnerable `mcp-remote` bridges, and cloud metadata addresses (`169.254.169.254`, `metadata.google.internal`)
+- Overly broad filesystem paths (`/`, `~`, `$HOME`, `C:\`), dangerous container flags/mounts (`--privileged`, `docker.sock`), and wildcard network binds (`0.0.0.0`, `::`)
+- Shell wrappers and inline code execution (`sh -c`, `node -e`, `python -c`), wildcard `autoApprove` (`["*"]`), and repo-local executable paths (`./scripts/...`)
 
 ## Install
 
@@ -58,15 +58,19 @@ Example output:
 
 ```text
 examples/insecure.mcp.json:3  error    MCP001  [filesystem] server "filesystem" runs unpinned package "@modelcontextprotocol/server-filesystem" via npx
-  hint: Pin an exact version (e.g. pkg@1.2.3 or pkg==1.2.3) to prevent supply-chain drift
+  hint: Pin an exact version (e.g. pkg@1.2.3, pkg==1.2.3, or module@v1.2.3) to prevent supply-chain drift
 examples/insecure.mcp.json:3  error    MCP006  [filesystem] server "filesystem" exposes overly broad filesystem path "/"
   hint: Scope filesystem access to a dedicated project or workspace subdirectory
 examples/insecure.mcp.json:11  error    MCP003  [github] server "github" has hardcoded secret in env.GITHUB_PERSONAL_ACCESS_TOKEN
   hint: Use an environment variable (${ENV_VAR}) or VS Code input (${input:secret-id}) instead of a literal value
 examples/insecure.mcp.json:22  error    MCP005  [cloud-meta] server "cloud-meta" references cloud metadata endpoint "169.254.169.254" in url
   hint: Remove cloud metadata addresses to prevent SSRF and cloud credential theft
+examples/insecure.mcp.json:32  error    MCP014  [remote-bridge] server "remote-bridge" pins vulnerable mcp-remote version "0.1.15" (CVE-2025-6514)
+  hint: Upgrade mcp-remote to 0.1.16 or newer (e.g. mcp-remote@0.1.16)
+examples/insecure.mcp.json:36  warning  MCP016  [local-dev] server "local-dev" uses wildcard "*" in autoApprove, bypassing tool confirmation
+  hint: List specific read-only tool names explicitly instead of using wildcards in autoApprove
 
-Found 15 issues (13 errors, 2 warnings)
+Found 20 issues (15 errors, 4 warnings, 1 info)
 ```
 
 ## Rules

