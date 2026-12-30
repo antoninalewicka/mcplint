@@ -63,3 +63,41 @@ func TestFindMissingTarget(t *testing.T) {
 		t.Fatal("expected error for missing target, got nil")
 	}
 }
+
+func TestFindSymlinkedDirectory(t *testing.T) {
+	dir := t.TempDir()
+	touch(t, dir, ".mcp.json")
+	touch(t, dir, ".vscode/mcp.json")
+
+	link := filepath.Join(t.TempDir(), "linked-configs")
+	if err := os.Symlink(dir, link); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+
+	got, err := Find([]string{link})
+	if err != nil {
+		t.Fatalf("Find failed: %v", err)
+	}
+	want := []string{
+		filepath.Join(link, ".mcp.json"),
+		filepath.Join(link, ".vscode", "mcp.json"),
+	}
+	slices.Sort(want)
+	if !slices.Equal(got, want) {
+		t.Errorf("Find() = %v, want %v", got, want)
+	}
+}
+
+func TestFindDeduplicatesSameFileViaDifferentPaths(t *testing.T) {
+	dir := t.TempDir()
+	file := touch(t, dir, ".mcp.json")
+	t.Chdir(dir)
+
+	got, err := Find([]string{dir, ".mcp.json", file})
+	if err != nil {
+		t.Fatalf("Find failed: %v", err)
+	}
+	if len(got) != 1 {
+		t.Errorf("Find() = %v, want exactly one entry for %s", got, file)
+	}
+}

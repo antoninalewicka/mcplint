@@ -34,10 +34,13 @@ func Find(targets []string) ([]string, error) {
 	var files []string
 	add := func(path string) {
 		clean := filepath.Clean(path)
-		if _, ok := seen[clean]; ok {
+		// Deduplicate by canonical path so the same file reached via a
+		// relative path, an absolute path, or a symlink is linted once.
+		key := canonicalPath(clean)
+		if _, ok := seen[key]; ok {
 			return
 		}
-		seen[clean] = struct{}{}
+		seen[key] = struct{}{}
 		files = append(files, clean)
 	}
 
@@ -52,12 +55,19 @@ func Find(targets []string) ([]string, error) {
 		}
 
 		root := filepath.Clean(target)
-		err = filepath.WalkDir(root, func(path string, d fs.DirEntry, walkErr error) error {
+		// WalkDir does not descend into a symlinked root directory, so
+		// resolve an explicitly requested symlink first. Discovered paths
+		// are mapped back under the requested root for display.
+		walkRoot := root
+		if resolved, err := filepath.EvalSymlinks(root); err == nil {
+			walkRoot = resolved
+		}
+		err = filepath.WalkDir(walkRoot, func(path string, d fs.DirEntry, walkErr error) error {
 			if walkErr != nil {
 				return walkErr
 			}
 			if d.IsDir() {
-				if path != root {
+				if path != walkRoot {
 					if _, skip := skippedDirs[d.Name()]; skip {
 						return filepath.SkipDir
 					}
@@ -65,6 +75,11 @@ func Find(targets []string) ([]string, error) {
 				return nil
 			}
 			if IsMCPConfig(path) {
+				if walkRoot != root {
+					if rel, err := filepath.Rel(walkRoot, path); err == nil {
+						path = filepath.Join(root, rel)
+					}
+				}
 				add(path)
 			}
 			return nil
@@ -76,6 +91,20 @@ func Find(targets []string) ([]string, error) {
 
 	slices.Sort(files)
 	return files, nil
+}
+
+// canonicalPath returns an absolute, symlink-resolved form of path for
+// deduplication, falling back to the absolute (or original) path when
+// resolution is not possible.
+func canonicalPath(path string) string {
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return path
+	}
+	if resolved, err := filepath.EvalSymlinks(abs); err == nil {
+		return resolved
+	}
+	return abs
 }
 
 // IsMCPConfig reports whether path matches a known MCP client configuration filename.
