@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/antoninalewicka/mcplint/main/schemas/mcplint.schema.json",
+  "title": "mcplint configuration",
+  "description": "Configuration schema for .mcplint.yaml",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "ignore": {
+      "type": "array",
+      "description": "Rule IDs to suppress globally across all scanned files and servers.",
+      "items": {
+        "$ref": "#/$defs/ruleID"
+      },
+      "uniqueItems": true
+    },
+    "allowed_hosts": {
+      "type": "array",
+      "description": "Trusted hostnames or wildcard patterns (e.g. *.corp.internal) allowed by MCP004 and MCP008. Never bypasses MCP005.",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "servers": {
+      "type": "object",
+      "description": "Per-server rule suppressions keyed by MCP server name.",
+      "additionalProperties": {
+        "$ref": "#/$defs/ruleOverride"
+      }
+    },
+    "files": {
+      "type": "object",
+      "description": "Per-file rule suppressions keyed by file path or glob pattern.",
+      "additionalProperties": {
+        "$ref": "#/$defs/ruleOverride"
+      }
+    }
+  },
+  "$defs": {
+    "ruleID": {
+      "type": "string",
+      "description": "An mcplint rule identifier.",
+      "enum": [
+        "MCP001",
+        "MCP002",
+        "MCP003",
+        "MCP004",
+        "MCP005",
+        "MCP006",
+        "MCP007",
+        "MCP008",
+        "MCP009",
+        "MCP010",
+        "MCP011",
+        "MCP012",
+        "MCP013",
+        "MCP014",
+        "MCP015",
+        "MCP016",
+        "MCP017"
+      ]
+    },
+    "ruleOverride": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ignore": {
+          "type": "array",
+          "description": "Rule IDs to suppress for this server or file pattern.",
+          "items": {
+            "$ref": "#/$defs/ruleID"
+          },
+          "uniqueItems": true
+        }
+      }
+    }
+  }
+}

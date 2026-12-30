@@ -154,20 +154,26 @@ Available inputs: `version` (default `latest`), `paths` (default `.`), `config`,
 
 ## Configuration (`.mcplint.yaml`)
 
-Create `.mcplint.yaml` in the repository root (or pass `--config <path>`) to suppress specific rules or allow trusted hosts:
+Create `.mcplint.yaml` in the repository root (or pass `--config <path>`) to suppress specific rules or allow trusted hosts. Add the `$schema` comment at the top for editor autocompletion and validation in VS Code / YAML Language Server:
 
 ```yaml
+# yaml-language-server: $schema=https://raw.githubusercontent.com/antoninalewicka/mcplint/main/schemas/mcplint.schema.json
+
 # Ignore rules globally
 ignore:
   - MCP009
 
-# Ignore rules for specific servers or file globs
-rules:
-  MCP008:
-    ignore_servers:
-      - internal-oauth-server
-    ignore_files:
-      - "examples/*.mcp.json"
+# Ignore rules for specific servers
+servers:
+  internal-oauth-server:
+    ignore:
+      - MCP008
+
+# Ignore rules for specific file globs
+files:
+  "examples/*.mcp.json":
+    ignore:
+      - MCP001
 
 # Allow internal hosts for MCP004 (http) and MCP008 (unauthenticated https).
 # Cloud metadata endpoints (MCP005) are never bypassed by allowed_hosts.

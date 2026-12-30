@@ -1,8 +1,10 @@
 package config
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
 	"testing"
 )
 
@@ -129,5 +131,54 @@ func TestIsHostAllowed(t *testing.T) {
 	var nilCfg *Config
 	if nilCfg.IsHostAllowed("internal.corp.local") {
 		t.Error("nil config should not allow hosts")
+	}
+}
+
+func TestJSONSchemaMatchesConfigStruct(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("..", "..", "schemas", "mcplint.schema.json"))
+	if err != nil {
+		t.Fatalf("read schema: %v", err)
+	}
+	var schema struct {
+		AdditionalProperties bool                       `json:"additionalProperties"`
+		Properties           map[string]json.RawMessage `json:"properties"`
+		Defs                 struct {
+			RuleOverride struct {
+				AdditionalProperties bool                       `json:"additionalProperties"`
+				Properties           map[string]json.RawMessage `json:"properties"`
+			} `json:"ruleOverride"`
+		} `json:"$defs"`
+	}
+	if err := json.Unmarshal(data, &schema); err != nil {
+		t.Fatalf("invalid JSON schema: %v", err)
+	}
+	if schema.AdditionalProperties {
+		t.Error("top-level additionalProperties should be false to match KnownFields(true)")
+	}
+	if schema.Defs.RuleOverride.AdditionalProperties {
+		t.Error("ruleOverride additionalProperties should be false")
+	}
+
+	assertStructTagsMatchSchema(t, reflect.TypeOf(Config{}), schema.Properties)
+	assertStructTagsMatchSchema(t, reflect.TypeOf(RuleOverride{}), schema.Defs.RuleOverride.Properties)
+}
+
+func assertStructTagsMatchSchema(t *testing.T, typ reflect.Type, props map[string]json.RawMessage) {
+	t.Helper()
+	want := make(map[string]bool, typ.NumField())
+	for i := 0; i < typ.NumField(); i++ {
+		tag := typ.Field(i).Tag.Get("yaml")
+		if tag == "" || tag == "-" {
+			continue
+		}
+		want[tag] = true
+		if _, ok := props[tag]; !ok {
+			t.Errorf("schema missing property %q from %s", tag, typ.Name())
+		}
+	}
+	for k := range props {
+		if !want[k] {
+			t.Errorf("schema has extra property %q not present in %s", k, typ.Name())
+		}
 	}
 }

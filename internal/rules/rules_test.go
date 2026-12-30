@@ -1,6 +1,9 @@
 package rules
 
 import (
+	"encoding/json"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/antoninalewicka/mcplint/internal/config"
@@ -158,5 +161,32 @@ func TestRunnerInlineIgnoreComments(t *testing.T) {
 	got := NewRunner(All()...).Run(cfg)
 	if len(got) != 1 || got[0].Server != "still-flagged" || got[0].RuleID != "MCP004" {
 		t.Fatalf("got %+v, want single MCP004 finding on still-flagged", got)
+	}
+}
+
+func TestJSONSchemaRuleIDEnumMatchesAll(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("..", "..", "schemas", "mcplint.schema.json"))
+	if err != nil {
+		t.Fatalf("read schema: %v", err)
+	}
+	var schema struct {
+		Defs struct {
+			RuleID struct {
+				Enum []string `json:"enum"`
+			} `json:"ruleID"`
+		} `json:"$defs"`
+	}
+	if err := json.Unmarshal(data, &schema); err != nil {
+		t.Fatalf("parse schema: %v", err)
+	}
+
+	all := All()
+	if len(schema.Defs.RuleID.Enum) != len(all) {
+		t.Fatalf("schema ruleID enum has %d entries, want %d", len(schema.Defs.RuleID.Enum), len(all))
+	}
+	for i, rule := range all {
+		if schema.Defs.RuleID.Enum[i] != rule.ID() {
+			t.Errorf("schema ruleID[%d] = %q, want %q", i, schema.Defs.RuleID.Enum[i], rule.ID())
+		}
 	}
 }
