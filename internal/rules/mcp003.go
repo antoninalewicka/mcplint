@@ -279,8 +279,20 @@ func stripAuthScheme(val string) string {
 	return val
 }
 
+var pathSuffixTokens = map[string]bool{
+	"PATH":      true,
+	"FILE":      true,
+	"FILEPATH":  true,
+	"DIR":       true,
+	"DIRECTORY": true,
+	"FOLDER":    true,
+}
+
 func isSensitiveKey(key string) bool {
 	tokens := splitKeyTokens(key)
+	if len(tokens) == 0 || pathSuffixTokens[tokens[len(tokens)-1]] {
+		return false
+	}
 	hasTokenOnly := false
 	hasNonSecretQualifier := false
 

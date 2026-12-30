@@ -270,6 +270,21 @@ func TestMCP003Args(t *testing.T) {
 			wantHits: 0,
 		},
 		{
+			name:     "--credentialsPath flag allowed",
+			args:     []string{"--credentialsPath", "service-account-creds.dat"},
+			wantHits: 0,
+		},
+		{
+			name:     "--token-file flag allowed",
+			args:     []string{"--token-file=oauth-cache.db"},
+			wantHits: 0,
+		},
+		{
+			name:     "--credentialsPath with literal secret prefix still flagged",
+			args:     []string{"--credentialsPath=ghp_1234567890abcdef1234567890abcdef1234"},
+			wantHits: 1,
+		},
+		{
 			name:     "--auth-mode oauth2 allowed",
 			args:     []string{"--auth-mode", "oauth2"},
 			wantHits: 0,
