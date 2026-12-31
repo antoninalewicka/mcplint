@@ -2,6 +2,7 @@ package rules
 
 import (
 	"fmt"
+	"path/filepath"
 	"strings"
 
 	"github.com/antoninalewicka/mcplint/internal/parser"
@@ -22,12 +23,14 @@ func (MCP007) Description() string {
 func (MCP007) DefaultSeverity() Severity { return SeverityError }
 
 var dangerousFlags = map[string]bool{
-	"--privileged":                   true,
-	"--allow-all":                    true,
-	"--no-sandbox":                   true,
-	"--disable-sandbox":              true,
-	"--dangerously-skip-permissions": true,
-	"--yolo":                         true,
+	"--privileged":                true,
+	"--allow-all":                 true,
+	"--no-sandbox":                true,
+	"--disable-sandbox":           true,
+	"--disable-web-security":      true,
+	"--ignore-certificate-errors": true,
+	"--allow-insecure":            true,
+	"--yolo":                      true,
 }
 
 // Check inspects server arguments for dangerous privilege-escalation or sandbox-disabling flags.
@@ -37,7 +40,7 @@ func (MCP007) Check(cfg *parser.Config) []Finding {
 		for i := 0; i < len(srv.Args); i++ {
 			arg := srv.Args[i]
 
-			if isDangerousFlag(arg) {
+			if isDangerousFlag(srv.Command, arg) {
 				findings = append(findings, dangerousFlagFinding(srv, arg))
 				continue
 			}
@@ -61,15 +64,25 @@ func dangerousFlagFinding(srv parser.Server, flag string) Finding {
 	}
 }
 
-func isDangerousFlag(arg string) bool {
-	flag, val, hasVal := strings.Cut(strings.ToLower(strings.TrimSpace(arg)), "=")
-	if !dangerousFlags[flag] {
+func isDangerousFlag(cmd, arg string) bool {
+	trimmed := strings.TrimSpace(arg)
+	if trimmed == "-A" && isDenoCommand(cmd) {
+		return true
+	}
+	flag, val, hasVal := strings.Cut(strings.ToLower(trimmed), "=")
+	if !dangerousFlags[flag] && !strings.HasPrefix(flag, "--dangerously-") {
 		return false
 	}
 	if hasVal && (val == "false" || val == "0") {
 		return false
 	}
 	return true
+}
+
+func isDenoCommand(cmd string) bool {
+	base := strings.ToLower(filepath.Base(strings.TrimSpace(cmd)))
+	base = strings.TrimSuffix(base, ".exe")
+	return base == "deno"
 }
 
 func extractVolumeSpec(args []string, idx int) (string, bool) {

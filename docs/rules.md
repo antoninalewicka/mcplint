@@ -230,7 +230,7 @@ Good:
 
 **Dangerous execution flags** (`error`)
 
-Flags like `--privileged`, `--allow-all`, `--no-sandbox`, or mounting the host root (`-v /:/host`) disable container or runtime isolation. If the MCP server has a bug or gets tricked via prompt injection, it can reach the host OS.
+Flags like `--privileged`, `--allow-all` (or Deno `-A`), `--no-sandbox`, `--dangerously-*`, `--disable-web-security`, `--ignore-certificate-errors`, `--allow-insecure`, or mounting the host root (`-v /:/host`) disable container, TLS, or runtime isolation. If the MCP server has a bug or gets tricked via prompt injection, it can reach the host OS or bypass security boundaries.
 
 Drop the privileged flags and mount only the specific directory the server needs (read-only with `:ro` when possible).
 

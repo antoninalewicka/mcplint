@@ -85,7 +85,7 @@ See [docs/rules.md](docs/rules.md) for rationale and bad/good examples for each 
 | [`MCP004`](docs/rules.md#mcp004) | `error` | Unencrypted `http://` URL for a remote MCP server (localhost allowed) |
 | [`MCP005`](docs/rules.md#mcp005) | `error` | Cloud metadata endpoint reference (`169.254.169.254`, `fd00:ec2::254`, `metadata.google.internal`) |
 | [`MCP006`](docs/rules.md#mcp006) | `error` | Overly broad filesystem path in server arguments (`/`, `~`, `$HOME`, `C:\`) |
-| [`MCP007`](docs/rules.md#mcp007) | `error` | Dangerous execution flags (`--privileged`, `--allow-all`, `--no-sandbox`, `-v /:/...`) |
+| [`MCP007`](docs/rules.md#mcp007) | `error` | Dangerous execution flags (`--privileged`, `--allow-all`, Deno `-A`, `--no-sandbox`, `--dangerously-*`, `--disable-web-security`, `--ignore-certificate-errors`, `-v /:/...`) |
 | [`MCP008`](docs/rules.md#mcp008) | `info` | Remote `https://` MCP server without static authentication headers |
 | [`MCP009`](docs/rules.md#mcp009) | `warning` | Shell wrapper or inline code execution (`sh -c`, `cmd /c`, `npx -c`, `node -e`, `python -c`, `ruby -e`) |
 | [`MCP010`](docs/rules.md#mcp010) | `error` | Dangerous environment variable (`NODE_TLS_REJECT_UNAUTHORIZED=0`, `LD_PRELOAD`, `NODE_OPTIONS=--require`) |

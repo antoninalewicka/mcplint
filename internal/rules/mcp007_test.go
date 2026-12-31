@@ -52,6 +52,41 @@ func TestMCP007(t *testing.T) {
 			server:   parser.Server{Name: "app", Command: "node", Args: []string{"--enable-source-maps", "server.js"}},
 			wantHits: 0,
 		},
+		{
+			name:     "deno -A short allow-all flagged",
+			server:   parser.Server{Name: "deno", Command: "deno", Args: []string{"run", "-A", "server.ts"}},
+			wantHits: 1,
+		},
+		{
+			name:     "-A on non-deno command allowed",
+			server:   parser.Server{Name: "grep", Command: "my-tool", Args: []string{"-A", "3", "foo"}},
+			wantHits: 0,
+		},
+		{
+			name:     "--dangerously-* flag flagged",
+			server:   parser.Server{Name: "deploy", Command: "npx", Args: []string{"-y", "@example/mcp@1.0.0", "--dangerously-enable-production-deployments"}},
+			wantHits: 1,
+		},
+		{
+			name:     "--dangerously-*=false allowed",
+			server:   parser.Server{Name: "deploy", Command: "npx", Args: []string{"-y", "@example/mcp@1.0.0", "--dangerously-skip-permissions=false"}},
+			wantHits: 0,
+		},
+		{
+			name:     "--disable-web-security flagged",
+			server:   parser.Server{Name: "chrome", Command: "npx", Args: []string{"-y", "browser@1.0.0", "--disable-web-security"}},
+			wantHits: 1,
+		},
+		{
+			name:     "--ignore-certificate-errors flagged",
+			server:   parser.Server{Name: "chrome", Command: "npx", Args: []string{"-y", "browser@1.0.0", "--ignore-certificate-errors"}},
+			wantHits: 1,
+		},
+		{
+			name:     "--allow-insecure flagged",
+			server:   parser.Server{Name: "api", Command: "mcp-api", Args: []string{"--allow-insecure"}},
+			wantHits: 1,
+		},
 	}
 
 	runner := NewRunner(MCP007{})
