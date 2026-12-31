@@ -132,6 +132,61 @@ func TestMCP001(t *testing.T) {
 			server:   parser.Server{Name: "deno-local", Command: "deno", Args: []string{"run", "server.ts"}},
 			wantHits: 0,
 		},
+		{
+			name:     "dnx unpinned flagged",
+			server:   parser.Server{Name: "dnx-unpinned", Command: "dnx", Args: []string{"-y", "Azure.Mcp"}},
+			wantHits: 1,
+		},
+		{
+			name:     "dnx pinned allowed",
+			server:   parser.Server{Name: "dnx-pinned", Command: "dnx", Args: []string{"-y", "Azure.Mcp@1.2.3"}},
+			wantHits: 0,
+		},
+		{
+			name:     "dotnet dnx unpinned with source flag flagged",
+			server:   parser.Server{Name: "dotnet-dnx", Command: "dotnet", Args: []string{"dnx", "--source", "https://api.nuget.org/v3/index.json", "My.Mcp.Server"}},
+			wantHits: 1,
+		},
+		{
+			name:     "uv tool run unpinned flagged",
+			server:   parser.Server{Name: "uv-tool", Command: "uv", Args: []string{"tool", "run", "mcp-server-git"}},
+			wantHits: 1,
+		},
+		{
+			name:     "uv tool run pinned allowed",
+			server:   parser.Server{Name: "uv-tool-ok", Command: "uv", Args: []string{"tool", "run", "--from", "mcp-server-git==1.0.0", "mcp-server-git"}},
+			wantHits: 0,
+		},
+		{
+			name:     "pnpx unpinned flagged",
+			server:   parser.Server{Name: "pnpx-unpinned", Command: "pnpx", Args: []string{"@example/mcp-server"}},
+			wantHits: 1,
+		},
+		{
+			name:     "pnpx pinned allowed",
+			server:   parser.Server{Name: "pnpx-pinned", Command: "pnpx", Args: []string{"@example/mcp-server@1.4.0"}},
+			wantHits: 0,
+		},
+		{
+			name:     "bun x unpinned flagged",
+			server:   parser.Server{Name: "bunx-space", Command: "bun", Args: []string{"x", "@example/mcp"}},
+			wantHits: 1,
+		},
+		{
+			name:     "bun x pinned allowed",
+			server:   parser.Server{Name: "bunx-space-ok", Command: "bun", Args: []string{"x", "@example/mcp@2.0.1"}},
+			wantHits: 0,
+		},
+		{
+			name:     "npm exec unpinned flagged",
+			server:   parser.Server{Name: "npm-exec", Command: "npm", Args: []string{"exec", "-y", "--", "@example/mcp"}},
+			wantHits: 1,
+		},
+		{
+			name:     "npm exec pinned allowed",
+			server:   parser.Server{Name: "npm-exec-ok", Command: "npm", Args: []string{"exec", "-y", "--package=@example/mcp@1.2.3", "--", "mcp"}},
+			wantHits: 0,
+		},
 	}
 
 	runner := NewRunner(MCP001{})

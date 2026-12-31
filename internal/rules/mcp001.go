@@ -33,6 +33,10 @@ var (
 		"-c": true, "--config": true, "--import-map": true,
 		"--env-file": true, "--lock": true, "--cert": true,
 	}
+	dnxValueFlags = map[string]bool{
+		"--source": true, "--add-source": true,
+		"--configfile": true, "--framework": true,
+	}
 	urlVersionRe = regexp.MustCompile(`@v?\d+\.\d+(?:\.\d+)?(?:[/-]|$)`)
 )
 
@@ -63,11 +67,27 @@ func resolveRunner(command string, args []string) (string, []string) {
 	base = strings.TrimSuffix(base, ".exe")
 	base = strings.TrimSuffix(base, ".cmd")
 	switch base {
-	case "npx", "uvx", "bunx":
+	case "npx", "uvx", "bunx", "pnpx", "dnx":
 		return base, args
 	case "pnpm", "yarn":
 		if len(args) > 0 && args[0] == "dlx" {
 			return base + " dlx", args[1:]
+		}
+	case "npm":
+		if len(args) > 0 && args[0] == "exec" {
+			return "npm exec", args[1:]
+		}
+	case "bun":
+		if len(args) > 0 && args[0] == "x" {
+			return "bun x", args[1:]
+		}
+	case "uv":
+		if len(args) >= 2 && args[0] == "tool" && args[1] == "run" {
+			return "uv tool run", args[2:]
+		}
+	case "dotnet":
+		if len(args) > 0 && args[0] == "dnx" {
+			return "dotnet dnx", args[1:]
 		}
 	case "pipx", "go", "deno":
 		if len(args) > 0 && args[0] == "run" {
@@ -83,7 +103,7 @@ func extractRunnerPackage(runner string, args []string) string {
 		if arg == "--" && i+1 < len(args) {
 			return args[i+1]
 		}
-		if runner == "uvx" {
+		if runner == "uvx" || runner == "uv tool run" {
 			if after, ok := strings.CutPrefix(arg, "--from="); ok {
 				return after
 			}
@@ -99,7 +119,7 @@ func extractRunnerPackage(runner string, args []string) string {
 				return args[i+1]
 			}
 		}
-		if runner == "npx" || runner == "pnpm dlx" || runner == "yarn dlx" {
+		if runner == "npx" || runner == "npm exec" || runner == "pnpx" || runner == "pnpm dlx" || runner == "yarn dlx" {
 			if after, ok := strings.CutPrefix(arg, "--package="); ok {
 				return after
 			}
@@ -115,6 +135,10 @@ func extractRunnerPackage(runner string, args []string) string {
 			continue
 		}
 		if runner == "deno run" && denoRunValueFlags[arg] && i+1 < len(args) {
+			i++
+			continue
+		}
+		if (runner == "dnx" || runner == "dotnet dnx") && dnxValueFlags[arg] && i+1 < len(args) {
 			i++
 			continue
 		}
@@ -146,7 +170,7 @@ func isLocalTarget(runner, pkg string) bool {
 
 func isPinnedPackage(runner, pkg string) bool {
 	switch runner {
-	case "uvx", "pipx run":
+	case "uvx", "uv tool run", "pipx run":
 		if _, ver, ok := strings.Cut(pkg, "=="); ok {
 			return isExactVersion(ver)
 		}

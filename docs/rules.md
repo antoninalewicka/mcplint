@@ -11,9 +11,9 @@
 
 **Unpinned package runner** (`error`)
 
-Running `npx`, `uvx`, `bunx`, `pnpm dlx`, `yarn dlx`, `pipx run`, `go run`, or `deno run` against a remote package or URL without an exact version pulls whatever is currently latest every time the MCP client starts. If the package is taken over, the next start runs the malicious release locally.
+Running `npx`, `npm exec`, `uvx`, `uv tool run`, `bunx`, `bun x`, `pnpx`, `pnpm dlx`, `yarn dlx`, `pipx run`, `go run`, `deno run`, or `dnx`/`dotnet dnx` against a remote package or URL without an exact version pulls whatever is currently latest every time the MCP client starts. If the package is taken over, the next start runs the malicious release locally.
 
-Pin an exact version (`@x.y.z` for npm/bun/pnpm/yarn/deno, `==x.y.z` for `uvx`/`pipx run`, `@vX.Y.Z` for `go run`).
+Pin an exact version (`@x.y.z` for npm/bun/pnpm/yarn/deno/dnx, `==x.y.z` for `uvx`/`uv tool run`/`pipx run`, `@vX.Y.Z` for `go run`).
 
 Bad:
 
