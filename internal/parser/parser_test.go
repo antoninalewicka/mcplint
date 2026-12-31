@@ -177,3 +177,44 @@ func TestParseJSONC(t *testing.T) {
 		t.Errorf("remote header corrupted: %q", remote.Headers["X-Note"])
 	}
 }
+
+func TestParseInputs(t *testing.T) {
+	input := `{
+  "inputs": [
+    {
+      "type": "promptString",
+      "id": "api_token",
+      "description": "API Token",
+      "password": true
+    },
+    {
+      "type": "promptString",
+      "id": "db_pass",
+      "description": "Database Password"
+    }
+  ],
+  "servers": {}
+}`
+	cfg, err := Parse(".vscode/mcp.json", []byte(input))
+	if err != nil {
+		t.Fatalf("Parse failed: %v", err)
+	}
+	if len(cfg.Inputs) != 2 {
+		t.Fatalf("got %d inputs, want 2", len(cfg.Inputs))
+	}
+	if cfg.Inputs[0].ID != "api_token" || !cfg.Inputs[0].Password || cfg.Inputs[0].Line != 3 {
+		t.Errorf("unexpected first input: %+v", cfg.Inputs[0])
+	}
+	if cfg.Inputs[1].ID != "db_pass" || cfg.Inputs[1].Password || cfg.Inputs[1].Line != 9 {
+		t.Errorf("unexpected second input: %+v", cfg.Inputs[1])
+	}
+
+	// Non-array "inputs" should not cause a parse failure.
+	cfg2, err := Parse(".mcp.json", []byte(`{"inputs": {"foo": "bar"}, "mcpServers": {}}`))
+	if err != nil {
+		t.Fatalf("unexpected error for non-array inputs: %v", err)
+	}
+	if len(cfg2.Inputs) != 0 {
+		t.Errorf("expected empty inputs for non-array value, got %+v", cfg2.Inputs)
+	}
+}

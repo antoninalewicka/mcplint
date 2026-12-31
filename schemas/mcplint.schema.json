@@ -59,7 +59,8 @@
         "MCP014",
         "MCP015",
         "MCP016",
-        "MCP017"
+         "MCP017",
+        "MCP018"
       ]
     },
     "ruleOverride": {

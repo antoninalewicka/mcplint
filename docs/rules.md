@@ -653,3 +653,42 @@ Good:
   }
 }
 ```
+
+---
+
+## MCP018
+
+**VS Code `inputs[]` secret prompt missing `"password": true`** (`warning`)
+
+In `.vscode/mcp.json`, `promptString` entries that ask for an API key, token, secret, or password without `"password": true` display the typed secret in plaintext in the VS Code input box (visible over screen-sharing or shoulder-surfing).
+
+Add `"password": true` to every secret prompt in `inputs[]`.
+
+Bad:
+
+```json
+{
+  "inputs": [
+    {
+      "type": "promptString",
+      "id": "github_token",
+      "description": "GitHub Personal Access Token"
+    }
+  ]
+}
+```
+
+Good:
+
+```json
+{
+  "inputs": [
+    {
+      "type": "promptString",
+      "id": "github_token",
+      "description": "GitHub Personal Access Token",
+      "password": true
+    }
+  ]
+}
+```

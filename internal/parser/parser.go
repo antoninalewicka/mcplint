@@ -16,6 +16,35 @@ import (
 type Config struct {
 	Path    string
 	Servers []Server
+	Inputs  []Input
+}
+
+// Input represents a VS Code MCP input prompt definition from the top-level "inputs" array.
+type Input struct {
+	ID           string   `json:"id"`
+	Type         string   `json:"type"`
+	Description  string   `json:"description"`
+	Password     bool     `json:"password"`
+	Line         int      `json:"-"`
+	IgnoredRules []string `json:"-"`
+}
+
+// InputList unmarshals a JSON array of Input entries, ignoring non-array values.
+type InputList []Input
+
+// UnmarshalJSON parses a JSON array into InputList; non-array values are ignored.
+func (l *InputList) UnmarshalJSON(data []byte) error {
+	var list []Input
+	if err := json.Unmarshal(data, &list); err != nil {
+		var typeErr *json.UnmarshalTypeError
+		if errors.As(err, &typeErr) && typeErr.Offset <= 1 {
+			*l = nil
+			return nil
+		}
+		return err
+	}
+	*l = InputList(list)
+	return nil
 }
 
 // ApprovalList represents an autoApprove / alwaysAllow entry, which may be
@@ -66,6 +95,7 @@ type Server struct {
 type rawConfig struct {
 	MCPServers map[string]Server `json:"mcpServers"`
 	Servers    map[string]Server `json:"servers"`
+	Inputs     InputList         `json:"inputs"`
 }
 
 // ParseFile reads and parses an MCP configuration file from disk.
@@ -92,6 +122,7 @@ func Parse(path string, data []byte) (*Config, error) {
 	}
 
 	ranges := serverLineRanges(clean)
+	inputRanges := inputLineRanges(clean)
 	directives := extractInlineIgnores(data)
 
 	merged := make(map[string]Server, len(raw.MCPServers)+len(raw.Servers))
@@ -108,5 +139,14 @@ func Parse(path string, data []byte) (*Config, error) {
 		servers = append(servers, srv)
 	}
 
-	return &Config{Path: path, Servers: servers}, nil
+	inputs := make([]Input, len(raw.Inputs))
+	for i, inp := range raw.Inputs {
+		if i < len(inputRanges) {
+			inp.Line = inputRanges[i].start
+			inp.IgnoredRules = collectServerIgnores(inputRanges[i], directives)
+		}
+		inputs[i] = inp
+	}
+
+	return &Config{Path: path, Servers: servers, Inputs: inputs}, nil
 }

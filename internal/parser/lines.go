@@ -63,3 +63,52 @@ func serverLineRanges(data []byte) map[string]lineRange {
 
 	return lines
 }
+
+func inputLineRanges(data []byte) []lineRange {
+	var ranges []lineRange
+	dec := json.NewDecoder(bytes.NewReader(data))
+
+	tok, err := dec.Token()
+	if err != nil || tok != json.Delim('{') {
+		return ranges
+	}
+
+	for dec.More() {
+		keyTok, err := dec.Token()
+		if err != nil {
+			return ranges
+		}
+		key, ok := keyTok.(string)
+		if !ok || key != "inputs" {
+			var skip json.RawMessage
+			if err := dec.Decode(&skip); err != nil {
+				return ranges
+			}
+			continue
+		}
+
+		openTok, err := dec.Token()
+		if err != nil || openTok != json.Delim('[') {
+			return ranges
+		}
+		for dec.More() {
+			startOff := dec.InputOffset()
+			var raw json.RawMessage
+			if err := dec.Decode(&raw); err != nil {
+				return ranges
+			}
+			endOff := dec.InputOffset()
+			// Advance startOff past leading whitespace/commas to the opening '{' of the input object.
+			idx := bytes.IndexByte(data[startOff:endOff], '{')
+			if idx >= 0 {
+				startOff += int64(idx)
+			}
+			startLine := 1 + bytes.Count(data[:startOff], []byte{'\n'})
+			endLine := 1 + bytes.Count(data[:endOff], []byte{'\n'})
+			ranges = append(ranges, lineRange{start: startLine, end: endLine})
+		}
+		_, _ = dec.Token()
+	}
+
+	return ranges
+}

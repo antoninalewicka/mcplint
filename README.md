@@ -96,6 +96,7 @@ See [docs/rules.md](docs/rules.md) for rationale and bad/good examples for each 
 | [`MCP015`](docs/rules.md#mcp015) | `warning` | Wildcard network bind in args or env (`--host 0.0.0.0`, `--bind 0.0.0.0`, `--listen :PORT`, `HOST=0.0.0.0`) |
 | [`MCP016`](docs/rules.md#mcp016) | `warning` | Wildcard `autoApprove` or `alwaysAllow` tool list (`["*"]`, `true`, `"write_*"`) |
 | [`MCP017`](docs/rules.md#mcp017) | `warning` | Relative or repo-local executable path (`./scripts/...`, `../...`, `${workspaceFolder}/...`) |
+| [`MCP018`](docs/rules.md#mcp018) | `warning` | VS Code `inputs[]` secret prompt missing `"password": true` |
 
 ## CLI Usage
 
