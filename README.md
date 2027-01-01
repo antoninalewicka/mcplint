@@ -88,7 +88,7 @@ See [docs/rules.md](docs/rules.md) for rationale and bad/good examples for each 
 | [`MCP007`](docs/rules.md#mcp007) | `error` | Dangerous execution flags (`--privileged`, `--allow-all`, Deno `-A`, `--no-sandbox`, `--dangerously-*`, `--disable-web-security`, `--ignore-certificate-errors`, `-v /:/...`) |
 | [`MCP008`](docs/rules.md#mcp008) | `info` | Remote `https://` MCP server without static authentication headers |
 | [`MCP009`](docs/rules.md#mcp009) | `warning` | Shell wrapper or inline code execution (`sh -c`, `cmd /c`, `npx -c`, `node -e`, `python -c`, `ruby -e`) |
-| [`MCP010`](docs/rules.md#mcp010) | `error` | Dangerous environment variable (`NODE_TLS_REJECT_UNAUTHORIZED=0`, `LD_PRELOAD`, `NODE_OPTIONS=--require`) |
+| [`MCP010`](docs/rules.md#mcp010) | `error` | Dangerous environment variable (`NODE_TLS_REJECT_UNAUTHORIZED=0`, `LD_PRELOAD`, `NODE_OPTIONS=--require`, hardcoded `HTTP_PROXY`/`HTTPS_PROXY`) |
 | [`MCP011`](docs/rules.md#mcp011) | `error` | Hardcoded credentials in URL userinfo or query parameters (`user:pass@host`, `?api_key=...`) |
 | [`MCP012`](docs/rules.md#mcp012) | `error` | Sensitive container mounts (`docker.sock`, `~/.ssh`, `~/.aws`) or disabled isolation (`--network=host`, `--cap-add=SYS_ADMIN`, `-u 0`) |
 | [`MCP013`](docs/rules.md#mcp013) | `error` | Download-and-execute or obfuscated execution (`curl ... \| sh`, `base64 -d \| sh`, `powershell -EncodedCommand`) |

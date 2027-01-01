@@ -32,12 +32,13 @@ func (MCP010) Check(cfg *parser.Config) []Finding {
 			if val == "" {
 				continue
 			}
-			if reason, hint, bad := inspectEnvVar(key, val); bad {
+			if reason, hint, sev, bad := inspectEnvVar(key, val); bad {
 				findings = append(findings, Finding{
-					Message: fmt.Sprintf("server %q sets dangerous environment variable %s (%s)", srv.Name, key, reason),
-					Hint:    hint,
-					Server:  srv.Name,
-					Line:    srv.Line,
+					Severity: sev,
+					Message:  fmt.Sprintf("server %q sets dangerous environment variable %s (%s)", srv.Name, key, reason),
+					Hint:     hint,
+					Server:   srv.Name,
+					Line:     srv.Line,
 				})
 			}
 		}
@@ -45,7 +46,7 @@ func (MCP010) Check(cfg *parser.Config) []Finding {
 	return findings
 }
 
-func inspectEnvVar(key, val string) (reason, hint string, bad bool) {
+func inspectEnvVar(key, val string) (reason, hint string, sev Severity, bad bool) {
 	upper := strings.ToUpper(key)
 	lowerVal := strings.ToLower(val)
 
@@ -54,30 +55,42 @@ func inspectEnvVar(key, val string) (reason, hint string, bad bool) {
 		if isFalsyFlag(lowerVal) {
 			return "disables TLS certificate verification",
 				"Remove this variable and configure a trusted CA bundle (e.g. NODE_EXTRA_CA_CERTS or REQUESTS_CA_BUNDLE) instead",
+				SeverityError,
 				true
 		}
 	case "GIT_SSL_NO_VERIFY", "CURL_INSECURE":
 		if isTruthyFlag(lowerVal) {
 			return "disables TLS certificate verification",
 				"Remove this variable and trust the required CA certificate instead of bypassing TLS verification",
+				SeverityError,
 				true
 		}
 	case "LD_PRELOAD", "DYLD_INSERT_LIBRARIES":
 		return "injects shared libraries into the server process",
 			"Remove library preloading variables to prevent arbitrary code execution",
+			SeverityError,
 			true
 	case "BASH_ENV":
 		return "executes an arbitrary script on non-interactive shell startup",
 			"Remove BASH_ENV from server env to prevent hidden code execution",
+			SeverityError,
 			true
 	case "NODE_OPTIONS":
 		if hasNodeCodeInjectionFlag(val) {
 			return "preloads code into Node.js via NODE_OPTIONS",
 				"Remove --require, -r, --import, or --loader flags from NODE_OPTIONS",
+				SeverityError,
+				true
+		}
+	case "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY":
+		if !isDynamicReference(val) {
+			return "routes server traffic through a hardcoded proxy",
+				"Remove hardcoded proxy URLs from committed configs or reference ${HTTP_PROXY}/${HTTPS_PROXY} from the host environment",
+				SeverityWarning,
 				true
 		}
 	}
-	return "", "", false
+	return "", "", "", false
 }
 
 func isFalsyFlag(v string) bool {
