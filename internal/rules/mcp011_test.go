@@ -165,6 +165,73 @@ func TestMCP011(t *testing.T) {
 			wantHits: 1,
 			wantSev:  SeverityWarning,
 		},
+		{
+			name: "hardcoded postgres password in env DATABASE_URL",
+			server: parser.Server{
+				Name:    "db",
+				Command: "mcp-postgres",
+				Env:     map[string]string{"DATABASE_URL": "postgresql://admin:s3cr3tpass@db.example.com:5432/app"},
+			},
+			wantHits: 1,
+			wantSev:  SeverityError,
+		},
+		{
+			name: "hardcoded redis password without username in env REDIS_URL",
+			server: parser.Server{
+				Name:    "cache",
+				Command: "mcp-redis",
+				Env:     map[string]string{"REDIS_URL": "redis://:s3cr3tpass@redis.example.com:6379/0"},
+			},
+			wantHits: 1,
+			wantSev:  SeverityError,
+		},
+		{
+			name: "hardcoded api_key in env URL query param",
+			server: parser.Server{
+				Name:    "search",
+				Command: "mcp-search",
+				Env:     map[string]string{"ENDPOINT_URL": "https://api.example.com/v1?api_key=live-secret-999"},
+			},
+			wantHits: 1,
+			wantSev:  SeverityError,
+		},
+		{
+			name: "localhost DATABASE_URL in env downgraded to warning",
+			server: parser.Server{
+				Name:    "local-db",
+				Command: "mcp-postgres",
+				Env:     map[string]string{"DATABASE_URL": "postgresql://admin:s3cr3tpass@localhost:5432/app"},
+			},
+			wantHits: 1,
+			wantSev:  SeverityWarning,
+		},
+		{
+			name: "env DATABASE_URL with dynamic password ref allowed",
+			server: parser.Server{
+				Name:    "db",
+				Command: "mcp-postgres",
+				Env:     map[string]string{"DATABASE_URL": "postgresql://admin:${DB_PASS}@db.example.com:5432/app"},
+			},
+			wantHits: 0,
+		},
+		{
+			name: "env DATABASE_URL with dynamic ref allowed",
+			server: parser.Server{
+				Name:    "db",
+				Command: "mcp-postgres",
+				Env:     map[string]string{"DATABASE_URL": "${DATABASE_URL}"},
+			},
+			wantHits: 0,
+		},
+		{
+			name: "env URL without credentials allowed",
+			server: parser.Server{
+				Name:    "api",
+				Command: "mcp-api",
+				Env:     map[string]string{"API_URL": "https://api.example.com/v1"},
+			},
+			wantHits: 0,
+		},
 	}
 
 	runner := NewRunner(MCP011{})

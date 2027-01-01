@@ -44,7 +44,7 @@ var devDefaultCredPairs = map[[2]string]bool{
 	{"dev", "dev"}:           true,
 }
 
-// Check inspects server URLs and URL-valued arguments for hardcoded credentials.
+// Check inspects server URLs, URL-valued arguments, and env variables for hardcoded credentials.
 func (MCP011) Check(cfg *parser.Config) []Finding {
 	var findings []Finding
 	for _, srv := range cfg.Servers {
@@ -54,6 +54,11 @@ func (MCP011) Check(cfg *parser.Config) []Finding {
 		for _, arg := range srv.Args {
 			if raw := extractURL(arg); raw != "" {
 				findings = append(findings, checkURLCredentials(srv, "args", raw)...)
+			}
+		}
+		for _, key := range slices.Sorted(maps.Keys(srv.Env)) {
+			if raw := extractURL(srv.Env[key]); raw != "" {
+				findings = append(findings, checkURLCredentials(srv, "env."+key, raw)...)
 			}
 		}
 	}
