@@ -37,15 +37,16 @@ var dangerousFlags = map[string]bool{
 func (MCP007) Check(cfg *parser.Config) []Finding {
 	var findings []Finding
 	for _, srv := range cfg.Servers {
-		for i := 0; i < len(srv.Args); i++ {
-			arg := srv.Args[i]
+		cmd, args := unwrapCommand(srv.Command, srv.Args)
+		for i := 0; i < len(args); i++ {
+			arg := args[i]
 
-			if isDangerousFlag(srv.Command, arg) {
+			if isDangerousFlag(cmd, arg) {
 				findings = append(findings, dangerousFlagFinding(srv, arg))
 				continue
 			}
 
-			if mountSpec, ok := extractVolumeSpec(srv.Args, i); ok {
+			if mountSpec, ok := extractVolumeSpec(args, i); ok {
 				if isBroadVolumeMount(mountSpec) {
 					findings = append(findings, dangerousFlagFinding(srv, mountSpec))
 				}

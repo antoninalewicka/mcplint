@@ -90,6 +90,7 @@ func (MCP014) Check(cfg *parser.Config) []Finding {
 }
 
 func parseMCPRemoteInvocation(command string, args []string) (isMCPRemote bool, version string, remoteArgs []string) {
+	command, args = unwrapCommand(command, args)
 	base := strings.ToLower(filepath.Base(strings.TrimSpace(command)))
 	base = strings.TrimSuffix(base, ".exe")
 	base = strings.TrimSuffix(base, ".cmd")

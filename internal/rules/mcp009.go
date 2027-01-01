@@ -41,6 +41,7 @@ func (MCP009) Check(cfg *parser.Config) []Finding {
 }
 
 func detectInlineExecution(command string, args []string) (cmd, flag, kind string) {
+	command, args = unwrapCommand(command, args)
 	base := strings.ToLower(filepath.Base(strings.TrimSpace(command)))
 	base = strings.TrimSuffix(base, ".exe")
 	base = strings.TrimSuffix(base, ".cmd")

@@ -63,6 +63,7 @@ func (MCP001) Check(cfg *parser.Config) []Finding {
 }
 
 func resolveRunner(command string, args []string) (string, []string) {
+	command, args = unwrapCommand(command, args)
 	base := strings.ToLower(filepath.Base(strings.TrimSpace(command)))
 	base = strings.TrimSuffix(base, ".exe")
 	base = strings.TrimSuffix(base, ".cmd")
