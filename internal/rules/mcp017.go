@@ -43,7 +43,8 @@ var scriptInterpreters = map[string]bool{
 func (MCP017) Check(cfg *parser.Config) []Finding {
 	var findings []Finding
 	for _, srv := range cfg.Servers {
-		cmd := strings.TrimSpace(srv.Command)
+		unwrappedCmd, unwrappedArgs := unwrapCommand(srv.Command, srv.Args)
+		cmd := strings.TrimSpace(unwrappedCmd)
 		if cmd == "" {
 			continue
 		}
@@ -57,7 +58,7 @@ func (MCP017) Check(cfg *parser.Config) []Finding {
 			continue
 		}
 
-		if script := findInterpreterLocalScript(cmd, srv.Args); script != "" {
+		if script := findInterpreterLocalScript(cmd, unwrappedArgs); script != "" {
 			findings = append(findings, Finding{
 				Message: fmt.Sprintf("server %q executes relative/repo-local script %q via %s", srv.Name, script, filepath.Base(cmd)),
 				Hint:    "Verify repo-local scripts before running an untrusted repository's MCP config, or install a pinned package",

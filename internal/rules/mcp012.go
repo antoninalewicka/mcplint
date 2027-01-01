@@ -44,17 +44,17 @@ var sensitiveMountSuffixes = []string{
 func (MCP012) Check(cfg *parser.Config) []Finding {
 	var findings []Finding
 	for _, srv := range cfg.Servers {
-		if normalizeContainerCLI(srv.Command) == "" {
+		cmd, args := unwrapCommand(srv.Command, srv.Args)
+		if normalizeContainerCLI(cmd) == "" {
 			continue
 		}
-		findings = append(findings, checkContainerArgs(srv)...)
+		findings = append(findings, checkContainerArgs(srv, args)...)
 	}
 	return findings
 }
 
-func checkContainerArgs(srv parser.Server) []Finding {
+func checkContainerArgs(srv parser.Server, args []string) []Finding {
 	var findings []Finding
-	args := srv.Args
 	for i := 0; i < len(args); i++ {
 		if hostPath, consumed, ok := extractContainerMountSource(args, i); ok {
 			if isSensitiveHostMount(hostPath) {

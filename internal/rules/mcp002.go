@@ -26,11 +26,12 @@ func (MCP002) DefaultSeverity() Severity { return SeverityError }
 func (MCP002) Check(cfg *parser.Config) []Finding {
 	var findings []Finding
 	for _, srv := range cfg.Servers {
-		cmd := normalizeContainerCLI(srv.Command)
+		unwrappedCmd, unwrappedArgs := unwrapCommand(srv.Command, srv.Args)
+		cmd := normalizeContainerCLI(unwrappedCmd)
 		if cmd == "" {
 			continue
 		}
-		img := extractDockerRunImage(srv.Args)
+		img := extractDockerRunImage(unwrappedArgs)
 		if img == "" || isPinnedImage(img) {
 			continue
 		}
