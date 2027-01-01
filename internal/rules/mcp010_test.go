@@ -11,6 +11,7 @@ func TestMCP010(t *testing.T) {
 		name     string
 		env      map[string]string
 		wantHits int
+		wantSev  Severity
 	}{
 		{
 			name:     "NODE_TLS_REJECT_UNAUTHORIZED=0 flagged",
@@ -82,6 +83,29 @@ func TestMCP010(t *testing.T) {
 			env:      map[string]string{"NODE_ENV": "production", "NODE_EXTRA_CA_CERTS": "/etc/ssl/corp-ca.pem"},
 			wantHits: 0,
 		},
+		{
+			name:     "hardcoded HTTP_PROXY flagged as warning",
+			env:      map[string]string{"HTTP_PROXY": "http://proxy.evil.example:8080"},
+			wantHits: 1,
+			wantSev:  SeverityWarning,
+		},
+		{
+			name:     "hardcoded https_proxy lowercase flagged as warning",
+			env:      map[string]string{"https_proxy": "http://10.0.0.5:3128"},
+			wantHits: 1,
+			wantSev:  SeverityWarning,
+		},
+		{
+			name:     "hardcoded ALL_PROXY flagged as warning",
+			env:      map[string]string{"ALL_PROXY": "socks5://proxy.example:1080"},
+			wantHits: 1,
+			wantSev:  SeverityWarning,
+		},
+		{
+			name:     "dynamic HTTPS_PROXY env reference allowed",
+			env:      map[string]string{"HTTPS_PROXY": "${HTTPS_PROXY}"},
+			wantHits: 0,
+		},
 	}
 
 	runner := NewRunner(MCP010{})
@@ -98,8 +122,12 @@ func TestMCP010(t *testing.T) {
 				t.Fatalf("got %d findings (%+v), want %d", len(got), got, tc.wantHits)
 			}
 			if tc.wantHits == 1 {
-				if got[0].RuleID != "MCP010" || got[0].Severity != SeverityError || got[0].Line != 5 {
-					t.Errorf("unexpected finding metadata: %+v", got[0])
+				wantSev := tc.wantSev
+				if wantSev == "" {
+					wantSev = SeverityError
+				}
+				if got[0].RuleID != "MCP010" || got[0].Severity != wantSev || got[0].Line != 5 {
+					t.Errorf("unexpected finding metadata: %+v (want severity %s)", got[0], wantSev)
 				}
 			}
 		})

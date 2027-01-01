@@ -350,7 +350,7 @@ Good:
 
 **Dangerous environment variable** (`error`)
 
-Setting `NODE_TLS_REJECT_UNAUTHORIZED=0`, `PYTHONHTTPSVERIFY=0`, `GIT_SSL_NO_VERIFY=true` or `CURL_INSECURE=1` turns off TLS certificate checks, so traffic and tokens can be intercepted. Preload variables (`LD_PRELOAD`, `DYLD_INSERT_LIBRARIES`, `BASH_ENV` and `NODE_OPTIONS` with `--require`, `-r`, `--import` or `--loader`) run arbitrary code before the server starts.
+Setting `NODE_TLS_REJECT_UNAUTHORIZED=0`, `PYTHONHTTPSVERIFY=0`, `GIT_SSL_NO_VERIFY=true` or `CURL_INSECURE=1` turns off TLS certificate checks, so traffic and tokens can be intercepted. Preload variables (`LD_PRELOAD`, `DYLD_INSERT_LIBRARIES`, `BASH_ENV` and `NODE_OPTIONS` with `--require`, `-r`, `--import` or `--loader`) run arbitrary code before the server starts. Hardcoded proxy variables (`HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`) in committed configs can silently redirect and intercept server traffic and are reported as `warning` (dynamic `${HTTP_PROXY}` references are allowed).
 
 Drop these variables. If you need a private CA, pass a CA bundle path (`NODE_EXTRA_CA_CERTS`, `REQUESTS_CA_BUNDLE`) instead.
 
