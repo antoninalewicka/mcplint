@@ -34,10 +34,11 @@ func Find(targets []string) ([]string, error) {
 	var files []string
 	add := func(path string) {
 		clean := filepath.Clean(path)
-		if _, ok := seen[clean]; ok {
+		key := canonicalPath(clean)
+		if _, ok := seen[key]; ok {
 			return
 		}
-		seen[clean] = struct{}{}
+		seen[key] = struct{}{}
 		files = append(files, clean)
 	}
 
@@ -51,13 +52,19 @@ func Find(targets []string) ([]string, error) {
 			continue
 		}
 
-		root := filepath.Clean(target)
-		err = filepath.WalkDir(root, func(path string, d fs.DirEntry, walkErr error) error {
+		walkRoot := filepath.Clean(target)
+		if linfo, lerr := os.Lstat(target); lerr == nil && linfo.Mode()&os.ModeSymlink != 0 {
+			if resolved, rerr := filepath.EvalSymlinks(target); rerr == nil {
+				walkRoot = resolved
+			}
+		}
+
+		err = filepath.WalkDir(walkRoot, func(path string, d fs.DirEntry, walkErr error) error {
 			if walkErr != nil {
 				return walkErr
 			}
 			if d.IsDir() {
-				if path != root {
+				if path != walkRoot {
 					if _, skip := skippedDirs[d.Name()]; skip {
 						return filepath.SkipDir
 					}
@@ -78,11 +85,22 @@ func Find(targets []string) ([]string, error) {
 	return files, nil
 }
 
+func canonicalPath(path string) string {
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		abs = path
+	}
+	if resolved, err := filepath.EvalSymlinks(abs); err == nil {
+		return resolved
+	}
+	return abs
+}
+
 // IsMCPConfig reports whether path matches a known MCP client configuration filename.
 func IsMCPConfig(path string) bool {
 	base := strings.ToLower(filepath.Base(path))
 	switch base {
-	case ".mcp.json", "mcp.json", "claude_desktop_config.json":
+	case ".mcp.json", "mcp.json", "mcp_config.json", "claude_desktop_config.json":
 		return true
 	default:
 		return strings.HasSuffix(base, ".mcp.json")

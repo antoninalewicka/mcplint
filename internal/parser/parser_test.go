@@ -218,3 +218,31 @@ func TestParseInputs(t *testing.T) {
 		t.Errorf("expected empty inputs for non-array value, got %+v", cfg2.Inputs)
 	}
 }
+
+func TestParseAlternativeURLFields(t *testing.T) {
+	input := `{
+		"mcpServers": {
+			"windsurf": {"serverUrl": "http://api.example.com/sse"},
+			"gemini": {"httpUrl": "https://gemini.example.com/mcp"},
+			"both": {"url": "https://primary.example.com/mcp", "serverUrl": "http://ignored.example.com/sse"}
+		}
+	}`
+
+	cfg, err := Parse("mcp_config.json", []byte(input))
+	if err != nil {
+		t.Fatalf("Parse failed: %v", err)
+	}
+	if len(cfg.Servers) != 3 {
+		t.Fatalf("got %d servers, want 3", len(cfg.Servers))
+	}
+	// Sorted by name: both, gemini, windsurf.
+	if cfg.Servers[0].Name != "both" || cfg.Servers[0].URL != "https://primary.example.com/mcp" {
+		t.Errorf("both server = %+v, want url to take precedence", cfg.Servers[0])
+	}
+	if cfg.Servers[1].Name != "gemini" || cfg.Servers[1].URL != "https://gemini.example.com/mcp" {
+		t.Errorf("gemini server = %+v, want httpUrl mapped to URL", cfg.Servers[1])
+	}
+	if cfg.Servers[2].Name != "windsurf" || cfg.Servers[2].URL != "http://api.example.com/sse" {
+		t.Errorf("windsurf server = %+v, want serverUrl mapped to URL", cfg.Servers[2])
+	}
+}

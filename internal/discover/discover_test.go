@@ -25,6 +25,7 @@ func TestFind(t *testing.T) {
 		touch(t, dir, ".mcp.json"),
 		touch(t, dir, ".vscode/mcp.json"),
 		touch(t, dir, ".cursor/mcp.json"),
+		touch(t, dir, "mcp_config.json"),
 		touch(t, dir, "claude_desktop_config.json"),
 		touch(t, dir, "examples/insecure.mcp.json"),
 	}
@@ -61,5 +62,33 @@ func TestFindExplicitNonStandardFile(t *testing.T) {
 func TestFindMissingTarget(t *testing.T) {
 	if _, err := Find([]string{"/nonexistent/mcplint-target"}); err == nil {
 		t.Fatal("expected error for missing target, got nil")
+	}
+}
+
+func TestFindSymlinkedDirAndDedupe(t *testing.T) {
+	base := t.TempDir()
+	realDir := filepath.Join(base, "real")
+	cfgFile := touch(t, realDir, ".mcp.json")
+
+	linkDir := filepath.Join(base, "link")
+	if err := os.Symlink(realDir, linkDir); err != nil {
+		t.Skipf("symlinks unsupported: %v", err)
+	}
+
+	got, err := Find([]string{linkDir})
+	if err != nil {
+		t.Fatalf("Find(linkDir) failed: %v", err)
+	}
+	if len(got) != 1 {
+		t.Fatalf("Find(linkDir) = %v, want 1 file", got)
+	}
+
+	// Passing both the real path and the symlink must deduplicate to one result.
+	gotBoth, err := Find([]string{realDir, linkDir, cfgFile})
+	if err != nil {
+		t.Fatalf("Find(realDir, linkDir, cfgFile) failed: %v", err)
+	}
+	if len(gotBoth) != 1 {
+		t.Fatalf("Find(realDir, linkDir, cfgFile) = %v, want 1 deduplicated file", gotBoth)
 	}
 }

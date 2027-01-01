@@ -8,6 +8,7 @@ import (
 	"maps"
 	"os"
 	"slices"
+	"strings"
 
 	"github.com/antoninalewicka/jsonc"
 )
@@ -92,10 +93,29 @@ type Server struct {
 	IgnoredRules []string          `json:"-"`
 }
 
+type rawServer struct {
+	Server
+	ServerURL string `json:"serverUrl"`
+	HTTPURL   string `json:"httpUrl"`
+}
+
+func (r rawServer) toServer() Server {
+	srv := r.Server
+	if strings.TrimSpace(srv.URL) == "" {
+		switch {
+		case strings.TrimSpace(r.ServerURL) != "":
+			srv.URL = r.ServerURL
+		case strings.TrimSpace(r.HTTPURL) != "":
+			srv.URL = r.HTTPURL
+		}
+	}
+	return srv
+}
+
 type rawConfig struct {
-	MCPServers map[string]Server `json:"mcpServers"`
-	Servers    map[string]Server `json:"servers"`
-	Inputs     InputList         `json:"inputs"`
+	MCPServers map[string]rawServer `json:"mcpServers"`
+	Servers    map[string]rawServer `json:"servers"`
+	Inputs     InputList            `json:"inputs"`
 }
 
 // ParseFile reads and parses an MCP configuration file from disk.
@@ -126,8 +146,12 @@ func Parse(path string, data []byte) (*Config, error) {
 	directives := extractInlineIgnores(data)
 
 	merged := make(map[string]Server, len(raw.MCPServers)+len(raw.Servers))
-	maps.Copy(merged, raw.MCPServers)
-	maps.Copy(merged, raw.Servers)
+	for name, r := range raw.MCPServers {
+		merged[name] = r.toServer()
+	}
+	for name, r := range raw.Servers {
+		merged[name] = r.toServer()
+	}
 
 	servers := make([]Server, 0, len(merged))
 	for _, name := range slices.Sorted(maps.Keys(merged)) {
