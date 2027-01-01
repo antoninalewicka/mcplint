@@ -43,6 +43,16 @@ func TestMCP002(t *testing.T) {
 			wantHits: 1,
 		},
 		{
+			name:     "docker global --context flag before run",
+			server:   parser.Server{Name: "ctx", Command: "docker", Args: []string{"--context", "prod", "run", "--rm", "ghcr.io/org/mcp:latest"}},
+			wantHits: 1,
+		},
+		{
+			name:     "docker global -H host flag before run",
+			server:   parser.Server{Name: "host", Command: "docker", Args: []string{"-H", "tcp://10.0.0.5:2375", "run", "ghcr.io/org/mcp"}},
+			wantHits: 1,
+		},
+		{
 			name:     "docker non-run subcommand ignored",
 			server:   parser.Server{Name: "exec", Command: "docker", Args: []string{"exec", "-i", "my-container", "mcp"}},
 			wantHits: 0,

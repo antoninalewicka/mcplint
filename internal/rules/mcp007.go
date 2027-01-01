@@ -46,10 +46,15 @@ func (MCP007) Check(cfg *parser.Config) []Finding {
 				continue
 			}
 
-			if mountSpec, ok := extractVolumeSpec(args, i); ok {
-				if isBroadVolumeMount(mountSpec) {
-					findings = append(findings, dangerousFlagFinding(srv, mountSpec))
+			if hostPath, consumed, ok := extractContainerMountSource(args, i); ok {
+				if isBroadPath(hostPath) {
+					mountDesc := args[i]
+					if consumed > 0 && i+1 < len(args) {
+						mountDesc = args[i+1]
+					}
+					findings = append(findings, dangerousFlagFinding(srv, mountDesc))
 				}
+				i += consumed
 			}
 		}
 	}
@@ -103,10 +108,15 @@ func extractVolumeSpec(args []string, idx int) (string, bool) {
 	return "", false
 }
 
-func isBroadVolumeMount(spec string) bool {
-	hostPath, _, ok := strings.Cut(spec, ":")
-	if !ok {
-		return false
+func splitVolumeSource(spec string) (string, bool) {
+	// Handle Windows drive prefix like C:\:/workspace without splitting on the drive colon.
+	if len(spec) >= 3 && isASCIIAlpha(spec[0]) && spec[1] == ':' {
+		idx := strings.IndexByte(spec[2:], ':')
+		if idx == -1 {
+			return "", false
+		}
+		return spec[:2+idx], true
 	}
-	return isBroadPath(hostPath)
+	hostPath, _, ok := strings.Cut(spec, ":")
+	return hostPath, ok
 }

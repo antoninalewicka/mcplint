@@ -37,6 +37,7 @@ var sensitiveMountSuffixes = []string{
 	"/.kube",
 	"/.gnupg",
 	"/etc/shadow",
+	"/etc/passwd",
 	"/etc/docker",
 }
 
@@ -84,7 +85,7 @@ func checkContainerArgs(srv parser.Server, args []string) []Finding {
 
 func extractContainerMountSource(args []string, idx int) (hostPath string, consumed int, ok bool) {
 	if spec, found := extractVolumeSpec(args, idx); found {
-		src, _, hasColon := strings.Cut(spec, ":")
+		src, hasColon := splitVolumeSource(spec)
 		if !hasColon {
 			return "", 0, false
 		}

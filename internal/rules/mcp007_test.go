@@ -43,6 +43,26 @@ func TestMCP007(t *testing.T) {
 			wantHits: 0,
 		},
 		{
+			name:     "docker root --mount bind source=/ flagged",
+			server:   parser.Server{Name: "dk", Command: "docker", Args: []string{"run", "--mount", "type=bind,source=/,target=/host", "img:1.0"}},
+			wantHits: 1,
+		},
+		{
+			name:     "docker --mount=src=/etc flagged",
+			server:   parser.Server{Name: "dk", Command: "docker", Args: []string{"run", "--mount=type=bind,src=/etc,dst=/host-etc", "img:1.0"}},
+			wantHits: 1,
+		},
+		{
+			name:     "docker Windows root volume mount C:\\:/workspace flagged",
+			server:   parser.Server{Name: "dk", Command: "docker", Args: []string{"run", "-v", `C:\:/workspace`, "img:1.0"}},
+			wantHits: 1,
+		},
+		{
+			name:     "scoped docker --mount allowed",
+			server:   parser.Server{Name: "dk", Command: "docker", Args: []string{"run", "--mount", "type=bind,source=/Users/alice/project,target=/workspace", "img:1.0"}},
+			wantHits: 0,
+		},
+		{
 			name:     "scoped docker volume mount allowed",
 			server:   parser.Server{Name: "dk", Command: "docker", Args: []string{"run", "-v", "/Users/alice/project:/workspace:ro", "img:1.0"}},
 			wantHits: 0,

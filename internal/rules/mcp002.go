@@ -71,9 +71,22 @@ var dockerRunValueFlags = map[string]bool{
 	"--cap-add": true, "--cap-drop": true, "--security-opt": true,
 }
 
+var dockerGlobalValueFlags = map[string]bool{
+	"-H": true, "--host": true,
+	"-c": true, "--context": true, "--connection": true,
+	"--config": true, "-l": true, "--log-level": true,
+	"--tlscacert": true, "--tlscert": true, "--tlskey": true,
+	"--identity": true, "--url": true,
+}
+
 func extractDockerRunImage(args []string) string {
 	runIdx := -1
-	for i, arg := range args {
+	for i := 0; i < len(args); i++ {
+		arg := args[i]
+		if dockerGlobalValueFlags[arg] {
+			i++
+			continue
+		}
 		if strings.HasPrefix(arg, "-") {
 			continue
 		}
