@@ -25,23 +25,25 @@ const (
 var version = "dev"
 
 func main() {
-	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
+	os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr))
 }
 
-func run(args []string, stdout, stderr io.Writer) int {
+func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("mcplint", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 
 	var (
-		formatFlag  = fs.String("format", "text", "output format: text, json, sarif")
-		configFlag  = fs.String("config", "", "path to .mcplint.yaml configuration file")
-		failOnFlag  = fs.String("fail-on", "error", "minimum severity that causes exit code 1: error, warning, info, never")
-		noColorFlag = fs.Bool("no-color", false, "disable ANSI colors in text output")
-		versionFlag = fs.Bool("version", false, "print version and exit")
+		formatFlag    = fs.String("format", "text", "output format: text, json, sarif")
+		configFlag    = fs.String("config", "", "path to .mcplint.yaml configuration file")
+		failOnFlag    = fs.String("fail-on", "error", "minimum severity that causes exit code 1: error, warning, info, never")
+		ignoreFlag    = fs.String("ignore", "", "comma-separated rule IDs to ignore (e.g. MCP008,MCP019)")
+		listRulesFlag = fs.Bool("list-rules", false, "list all built-in rules and exit")
+		noColorFlag   = fs.Bool("no-color", false, "disable ANSI colors in text output")
+		versionFlag   = fs.Bool("version", false, "print version and exit")
 	)
 
 	fs.Usage = func() {
-		_, _ = fmt.Fprintln(stderr, "Usage: mcplint [flags] [file|dir ...]")
+		_, _ = fmt.Fprintln(stderr, "Usage: mcplint [flags] [file|dir|- ...]")
 		fs.PrintDefaults()
 	}
 
@@ -54,6 +56,14 @@ func run(args []string, stdout, stderr io.Writer) int {
 
 	if *versionFlag {
 		_, _ = fmt.Fprintf(stdout, "mcplint %s\n", version)
+		return exitOK
+	}
+
+	if *listRulesFlag {
+		if err := writeRuleList(stdout, rules.All()); err != nil {
+			_, _ = fmt.Fprintf(stderr, "mcplint: write rules: %v\n", err)
+			return exitError
+		}
 		return exitOK
 	}
 
@@ -71,10 +81,15 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return exitError
 	}
 
-	files, err := discover.Find(fs.Args())
-	if err != nil {
-		_, _ = fmt.Fprintf(stderr, "mcplint: %v\n", err)
-		return exitError
+	readStdin, fileTargets := splitStdinTargets(fs.Args())
+	var files []string
+	if !readStdin || len(fileTargets) > 0 {
+		var err error
+		files, err = discover.Find(fileTargets)
+		if err != nil {
+			_, _ = fmt.Fprintf(stderr, "mcplint: %v\n", err)
+			return exitError
+		}
 	}
 
 	cfg, err := loadConfig(*configFlag)
@@ -82,9 +97,29 @@ func run(args []string, stdout, stderr io.Writer) int {
 		_, _ = fmt.Fprintf(stderr, "mcplint: %v\n", err)
 		return exitError
 	}
+	if extra := parseIgnoreFlag(*ignoreFlag); len(extra) > 0 {
+		cfg.Ignore = append(cfg.Ignore, extra...)
+	}
 
 	runner := rules.NewRunner(rules.All()...).WithConfig(cfg)
 	var findings []rules.Finding
+	checkedCount := len(files)
+
+	if readStdin {
+		data, err := io.ReadAll(stdin)
+		if err != nil {
+			_, _ = fmt.Fprintf(stderr, "mcplint: read stdin: %v\n", err)
+			return exitError
+		}
+		parsed, err := parser.Parse("<stdin>", data)
+		if err != nil {
+			_, _ = fmt.Fprintf(stderr, "mcplint: %v\n", err)
+			return exitError
+		}
+		findings = append(findings, runner.Run(parsed)...)
+		checkedCount++
+	}
+
 	for _, path := range files {
 		parsed, err := parser.ParseFile(path)
 		if err != nil {
@@ -94,7 +129,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		findings = append(findings, runner.Run(parsed)...)
 	}
 
-	if err := writeOutput(stdout, outFormat, findings, runner.Rules(), *noColorFlag); err != nil {
+	if err := writeOutput(stdout, outFormat, findings, runner.Rules(), *noColorFlag, checkedCount); err != nil {
 		_, _ = fmt.Fprintf(stderr, "mcplint: write output: %v\n", err)
 		return exitError
 	}
@@ -146,9 +181,12 @@ func shouldFail(findings []rules.Finding, threshold int) bool {
 	return false
 }
 
-func writeOutput(w io.Writer, outFormat string, findings []rules.Finding, allRules []rules.Rule, noColor bool) error {
+func writeOutput(w io.Writer, outFormat string, findings []rules.Finding, allRules []rules.Rule, noColor bool, checkedCount int) error {
 	switch outFormat {
 	case "text":
+		if len(findings) == 0 {
+			return writeCleanTextSummary(w, checkedCount)
+		}
 		return format.WriteText(w, findings, useColor(w, noColor))
 	case "json":
 		return format.WriteJSON(w, findings)
@@ -157,6 +195,52 @@ func writeOutput(w io.Writer, outFormat string, findings []rules.Finding, allRul
 	default:
 		return fmt.Errorf("unsupported format %q", outFormat)
 	}
+}
+
+func writeCleanTextSummary(w io.Writer, checkedCount int) error {
+	if checkedCount == 0 {
+		_, err := fmt.Fprintln(w, "No MCP config files found.")
+		return err
+	}
+	if checkedCount == 1 {
+		_, err := fmt.Fprintln(w, "Checked 1 file: no issues found.")
+		return err
+	}
+	_, err := fmt.Fprintf(w, "Checked %d files: no issues found.\n", checkedCount)
+	return err
+}
+
+func writeRuleList(w io.Writer, allRules []rules.Rule) error {
+	for _, r := range allRules {
+		if _, err := fmt.Fprintf(w, "%-6s  %-7s  %s\n", r.ID(), r.DefaultSeverity(), r.Description()); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func splitStdinTargets(targets []string) (readStdin bool, fileTargets []string) {
+	for _, t := range targets {
+		if t == "-" {
+			readStdin = true
+			continue
+		}
+		fileTargets = append(fileTargets, t)
+	}
+	return readStdin, fileTargets
+}
+
+func parseIgnoreFlag(raw string) []string {
+	if strings.TrimSpace(raw) == "" {
+		return nil
+	}
+	var out []string
+	for _, part := range strings.Split(raw, ",") {
+		if id := strings.ToUpper(strings.TrimSpace(part)); id != "" {
+			out = append(out, id)
+		}
+	}
+	return out
 }
 
 func useColor(w io.Writer, noColor bool) bool {
