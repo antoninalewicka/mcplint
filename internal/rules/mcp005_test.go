@@ -38,6 +38,21 @@ func TestMCP005(t *testing.T) {
 			wantHits: 1,
 		},
 		{
+			name:     "metadata endpoint in headers",
+			server:   parser.Server{Name: "hdr", URL: "https://api.example.com/mcp", Headers: map[string]string{"X-Forwarded-Host": "169.254.169.254"}},
+			wantHits: 1,
+		},
+		{
+			name:     "IPv6-mapped hex AWS IMDS in URL",
+			server:   parser.Server{Name: "imds-hex", URL: "http://[::ffff:a9fe:a9fe]/latest/meta-data/"},
+			wantHits: 1,
+		},
+		{
+			name:     "EC2 instance-data alias in URL",
+			server:   parser.Server{Name: "ec2", URL: "http://instance-data.ec2.internal/latest/meta-data/"},
+			wantHits: 1,
+		},
+		{
 			name:     "normal remote URL allowed",
 			server:   parser.Server{Name: "api", URL: "https://api.example.com/mcp"},
 			wantHits: 0,

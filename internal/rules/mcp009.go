@@ -49,10 +49,10 @@ func detectInlineExecution(command string, args []string) (cmd, flag, kind strin
 	switch {
 	case base == "sh" || base == "bash" || base == "zsh" || base == "dash" || base == "ash" || base == "fish":
 		for _, arg := range args {
-			if arg == "--" {
+			if arg == "--" || !strings.HasPrefix(arg, "-") {
 				break
 			}
-			if strings.HasPrefix(arg, "-") && !strings.HasPrefix(arg, "--") && strings.Contains(arg[1:], "c") {
+			if !strings.HasPrefix(arg, "--") && strings.Contains(arg[1:], "c") {
 				return base, arg, "shell wrapper"
 			}
 		}
@@ -77,6 +77,14 @@ func detectInlineExecution(command string, args []string) (cmd, flag, kind strin
 	case base == "node":
 		if f := findLeadingFlag(args, []string{"-e", "--eval", "-p", "--print"}, []string{"-r", "--require", "--import", "--loader"}); f != "" {
 			return base, f, "inline execution"
+		}
+	case base == "bun":
+		if f := findLeadingFlag(args, []string{"-e", "--eval", "-p", "--print"}, []string{"-c", "--config", "--cwd", "--env-file", "-r", "--preload"}); f != "" {
+			return base, f, "inline execution"
+		}
+	case base == "deno":
+		if len(args) > 0 && args[0] == "eval" {
+			return base, "eval", "inline execution"
 		}
 	case base == "python" || strings.HasPrefix(base, "python3"):
 		if f := findLeadingFlag(args, []string{"-c"}, []string{"-m", "-W", "-X"}); f != "" {

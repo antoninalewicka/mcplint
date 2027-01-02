@@ -27,13 +27,16 @@ func (MCP005) DefaultSeverity() Severity { return SeverityError }
 var cloudMetadataHosts = []string{
 	"169.254.169.254",
 	"169.254.170.2",
+	"::ffff:169.254.169.254",
+	"::ffff:a9fe:a9fe",
 	"fd00:ec2::254",
+	"instance-data.ec2.internal",
 	"metadata.google.internal",
 	"metadata.goog",
 	"100.100.100.200",
 }
 
-// Check inspects server URLs, args, and env values for cloud metadata endpoints.
+// Check inspects server URLs, args, env values, and headers for cloud metadata endpoints.
 func (MCP005) Check(cfg *parser.Config) []Finding {
 	var findings []Finding
 	for _, srv := range cfg.Servers {
@@ -48,6 +51,11 @@ func (MCP005) Check(cfg *parser.Config) []Finding {
 		for _, key := range slices.Sorted(maps.Keys(srv.Env)) {
 			if host := findMetadataHost(srv.Env[key]); host != "" {
 				findings = append(findings, metadataFinding(srv, "env."+key, host))
+			}
+		}
+		for _, key := range slices.Sorted(maps.Keys(srv.Headers)) {
+			if host := findMetadataHost(srv.Headers[key]); host != "" {
+				findings = append(findings, metadataFinding(srv, "headers."+key, host))
 			}
 		}
 	}

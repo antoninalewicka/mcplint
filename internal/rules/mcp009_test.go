@@ -78,6 +78,26 @@ func TestMCP009(t *testing.T) {
 			wantHits: 0,
 		},
 		{
+			name:     "bash running script file with -c flag after script allowed",
+			server:   parser.Server{Name: "script", Command: "bash", Args: []string{"./scripts/start-mcp.sh", "-c", "config.yaml"}},
+			wantHits: 0,
+		},
+		{
+			name:     "bun -e inline exec flagged",
+			server:   parser.Server{Name: "bun-e", Command: "bun", Args: []string{"-e", "console.log(1)"}},
+			wantHits: 1,
+		},
+		{
+			name:     "bun script with -e arg after script allowed",
+			server:   parser.Server{Name: "bun-arg", Command: "bun", Args: []string{"server.ts", "-e", "prod"}},
+			wantHits: 0,
+		},
+		{
+			name:     "deno eval inline exec flagged",
+			server:   parser.Server{Name: "deno-eval", Command: "deno", Args: []string{"eval", "console.log(1)"}},
+			wantHits: 1,
+		},
+		{
 			name:     "ruby -e inline exec flagged",
 			server:   parser.Server{Name: "rb-e", Command: "ruby", Args: []string{"-e", "system('id')"}},
 			wantHits: 1,
