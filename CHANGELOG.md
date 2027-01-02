@@ -1,5 +1,26 @@
 # Changelog
 
+## [1.4.0](https://github.com/antoninalewicka/mcplint/compare/v1.3.0...v1.4.0) (2027-01-02)
+
+
+### Features
+
+* **cli:** add --list-rules, --ignore, stdin support, and clean-run summary ([6e3d481](https://github.com/antoninalewicka/mcplint/commit/6e3d48109b837f4a5ad1e2b87c19bb40e6ff24ea))
+* **parser:** support serverUrl/httpUrl fields and Windsurf mcp_config.json ([15e5074](https://github.com/antoninalewicka/mcplint/commit/15e50743a434e7f57cff2323228816c29755f3c7))
+* **rules:** add MCP018 for VS Code secret inputs missing password: true ([5137957](https://github.com/antoninalewicka/mcplint/commit/51379574396ea6666ed4a7f1a15b1e5d63b57595))
+* **rules:** add MCP019 for legacy SSE transport and update docs ([eb60a71](https://github.com/antoninalewicka/mcplint/commit/eb60a718834881f048bcc2c1b64a0cfb5f122f46))
+* **rules:** extend MCP001 to dnx, uv tool run, pnpx, bun x, and npm exec ([bac6866](https://github.com/antoninalewicka/mcplint/commit/bac686688616ff7d810225ec55b5f9b9d685aeb8))
+* **rules:** extend MCP007 with Deno -A, --dangerously-*, and TLS/security bypass flags ([6c55a68](https://github.com/antoninalewicka/mcplint/commit/6c55a68bf82adb43a31197dbdf76af09a228f890))
+* **rules:** warn on hardcoded HTTP_PROXY/HTTPS_PROXY/ALL_PROXY in MCP010 ([5d4b22e](https://github.com/antoninalewicka/mcplint/commit/5d4b22e9b7fe4a49bbbf17912440027e908ff254))
+
+
+### Bug Fixes
+
+* **rules:** check env values for URL credentials in MCP011 ([ceed8e7](https://github.com/antoninalewicka/mcplint/commit/ceed8e7536c5629a70f61f1f1f7fc0a2ef9e4edc))
+* **rules:** check headers/IPv6 metadata in MCP005 and add bun/deno eval in MCP009 ([66fd250](https://github.com/antoninalewicka/mcplint/commit/66fd250ccaabb12fb7f5cc73c93a78487e437e2b))
+* **rules:** close container mount, global flag and sensitive path bypasses ([e7d0ff6](https://github.com/antoninalewicka/mcplint/commit/e7d0ff601e030e17ce713b66975ec5e84babde10))
+* **rules:** unwrap env and sudo command wrappers across rules ([f26bbb9](https://github.com/antoninalewicka/mcplint/commit/f26bbb933bdc6072e0765870bbdac1e841e82e4a))
+
 ## [1.3.0](https://github.com/antoninalewicka/mcplint/compare/v1.2.1...v1.3.0) (2026-12-30)
 
 
