@@ -97,6 +97,7 @@ See [docs/rules.md](docs/rules.md) for rationale and bad/good examples for each 
 | [`MCP016`](docs/rules.md#mcp016) | `warning` | Wildcard `autoApprove` or `alwaysAllow` tool list (`["*"]`, `true`, `"write_*"`) |
 | [`MCP017`](docs/rules.md#mcp017) | `warning` | Relative or repo-local executable path (`./scripts/...`, `../...`, `${workspaceFolder}/...`) |
 | [`MCP018`](docs/rules.md#mcp018) | `warning` | VS Code `inputs[]` secret prompt missing `"password": true` |
+| [`MCP019`](docs/rules.md#mcp019) | `info` | Legacy `"type": "sse"` transport (deprecated in favor of Streamable HTTP `"type": "http"`) |
 
 ## CLI Usage
 

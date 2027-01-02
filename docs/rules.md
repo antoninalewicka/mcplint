@@ -692,3 +692,41 @@ Good:
   ]
 }
 ```
+
+---
+
+## MCP019
+
+**Legacy `"type": "sse"` transport** (`info`)
+
+The legacy HTTP+SSE transport was deprecated in the MCP 2025-03-26 specification in favor of Streamable HTTP (`"type": "http"`).
+
+Migrate to `"type": "http"` if the remote MCP server supports Streamable HTTP. Because `MCP019` has `info` severity, it does not fail CI under the default `--fail-on=error` setting.
+
+Bad:
+
+```json
+{
+  "servers": {
+    "docs": {
+      "type": "sse",
+      "url": "https://mcp.example.com/sse",
+      "headers": { "Authorization": "Bearer ${API_TOKEN}" }
+    }
+  }
+}
+```
+
+Good:
+
+```json
+{
+  "servers": {
+    "docs": {
+      "type": "http",
+      "url": "https://mcp.example.com/mcp",
+      "headers": { "Authorization": "Bearer ${API_TOKEN}" }
+    }
+  }
+}
+```
