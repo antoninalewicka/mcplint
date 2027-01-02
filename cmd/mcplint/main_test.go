@@ -22,7 +22,7 @@ func writeTempFile(t *testing.T, dir, name, content string) string {
 
 func TestRunVersionAndErrors(t *testing.T) {
 	var stdout, stderr bytes.Buffer
-	if code := run([]string{"--version"}, &stdout, &stderr); code != exitOK {
+	if code := run([]string{"--version"}, strings.NewReader(""), &stdout, &stderr); code != exitOK {
 		t.Fatalf("--version exit = %d, want %d", code, exitOK)
 	}
 	if !strings.HasPrefix(stdout.String(), "mcplint ") {
@@ -39,7 +39,7 @@ func TestRunVersionAndErrors(t *testing.T) {
 	for _, args := range cases {
 		stdout.Reset()
 		stderr.Reset()
-		if code := run(args, &stdout, &stderr); code != exitError {
+		if code := run(args, strings.NewReader(""), &stdout, &stderr); code != exitError {
 			t.Errorf("run(%v) exit = %d, want %d (stderr=%q)", args, code, exitError, stderr.String())
 		}
 	}
@@ -68,16 +68,16 @@ func TestRunCleanAndFindings(t *testing.T) {
 	}`)
 
 	var stdout, stderr bytes.Buffer
-	if code := run([]string{clean}, &stdout, &stderr); code != exitOK {
+	if code := run([]string{clean}, strings.NewReader(""), &stdout, &stderr); code != exitOK {
 		t.Fatalf("clean exit = %d, want 0 (stdout=%q stderr=%q)", code, stdout.String(), stderr.String())
 	}
-	if stdout.Len() != 0 {
-		t.Errorf("expected silent output for clean config, got %q", stdout.String())
+	if got := strings.TrimSpace(stdout.String()); got != "Checked 1 file: no issues found." {
+		t.Errorf("clean output = %q, want %q", got, "Checked 1 file: no issues found.")
 	}
 
 	stdout.Reset()
 	stderr.Reset()
-	if code := run([]string{"--format", "json", insecure}, &stdout, &stderr); code != exitFindings {
+	if code := run([]string{"--format", "json", insecure}, strings.NewReader(""), &stdout, &stderr); code != exitFindings {
 		t.Fatalf("insecure exit = %d, want 1", code)
 	}
 	var findings []rules.Finding
@@ -89,7 +89,7 @@ func TestRunCleanAndFindings(t *testing.T) {
 	}
 
 	stdout.Reset()
-	if code := run([]string{"--format", "sarif", "--fail-on", "never", insecure}, &stdout, &stderr); code != exitOK {
+	if code := run([]string{"--format", "sarif", "--fail-on", "never", insecure}, strings.NewReader(""), &stdout, &stderr); code != exitOK {
 		t.Fatalf("--fail-on=never exit = %d, want 0", code)
 	}
 	if !strings.Contains(stdout.String(), `"version": "2.1.0"`) {
@@ -109,17 +109,17 @@ func TestRunConfigAndFailOnWarning(t *testing.T) {
 	cfgFile := writeTempFile(t, dir, ".mcplint.yaml", "allowed_hosts:\n  - mcp.example.com\n")
 
 	var stdout, stderr bytes.Buffer
-	if code := run([]string{"--fail-on", "warning", mcpFile}, &stdout, &stderr); code != exitOK {
+	if code := run([]string{"--fail-on", "warning", mcpFile}, strings.NewReader(""), &stdout, &stderr); code != exitOK {
 		t.Fatalf("info with --fail-on=warning exit = %d, want 0", code)
 	}
 
 	stdout.Reset()
-	if code := run([]string{"--fail-on", "info", mcpFile}, &stdout, &stderr); code != exitFindings {
+	if code := run([]string{"--fail-on", "info", mcpFile}, strings.NewReader(""), &stdout, &stderr); code != exitFindings {
 		t.Fatalf("info with --fail-on=info exit = %d, want 1", code)
 	}
 
 	stdout.Reset()
-	if code := run([]string{"--config", cfgFile, "--fail-on", "info", mcpFile}, &stdout, &stderr); code != exitOK {
+	if code := run([]string{"--config", cfgFile, "--fail-on", "info", mcpFile}, strings.NewReader(""), &stdout, &stderr); code != exitOK {
 		t.Fatalf("allowed host exit = %d, want 0 (stdout=%q)", code, stdout.String())
 	}
 }
@@ -140,10 +140,51 @@ func TestRunDirectoryDiscovery(t *testing.T) {
 	}`)
 
 	var stdout, stderr bytes.Buffer
-	if code := run([]string{dir}, &stdout, &stderr); code != exitFindings {
+	if code := run([]string{dir}, strings.NewReader(""), &stdout, &stderr); code != exitFindings {
 		t.Fatalf("directory scan exit = %d, want 1 (stdout=%q stderr=%q)", code, stdout.String(), stderr.String())
 	}
 	if !strings.Contains(stdout.String(), "MCP001") {
 		t.Errorf("expected MCP001 in output, got %q", stdout.String())
+	}
+}
+
+func TestRunListRulesIgnoreStdinAndEmptyDir(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+	if code := run([]string{"--list-rules"}, strings.NewReader(""), &stdout, &stderr); code != exitOK {
+		t.Fatalf("--list-rules exit = %d, want 0", code)
+	}
+	if !strings.Contains(stdout.String(), "MCP001") || !strings.Contains(stdout.String(), "MCP019") {
+		t.Errorf("expected MCP001 and MCP019 in --list-rules output, got %q", stdout.String())
+	}
+
+	// Empty directory should clearly report zero MCP config files found.
+	stdout.Reset()
+	stderr.Reset()
+	emptyDir := t.TempDir()
+	if code := run([]string{emptyDir}, strings.NewReader(""), &stdout, &stderr); code != exitOK {
+		t.Fatalf("empty dir exit = %d, want 0", code)
+	}
+	if got := strings.TrimSpace(stdout.String()); got != "No MCP config files found." {
+		t.Errorf("empty dir output = %q, want %q", got, "No MCP config files found.")
+	}
+
+	// Stdin "-" should lint piped JSON and respect --ignore.
+	piped := `{"mcpServers": {"fs": {"command": "npx", "args": ["-y", "unpinned-pkg", "/"]}}}`
+	stdout.Reset()
+	stderr.Reset()
+	if code := run([]string{"-"}, strings.NewReader(piped), &stdout, &stderr); code != exitFindings {
+		t.Fatalf("stdin exit = %d, want 1 (stdout=%q stderr=%q)", code, stdout.String(), stderr.String())
+	}
+	if !strings.Contains(stdout.String(), "<stdin>:") || !strings.Contains(stdout.String(), "MCP001") {
+		t.Errorf("expected <stdin> MCP001 finding, got %q", stdout.String())
+	}
+
+	stdout.Reset()
+	stderr.Reset()
+	if code := run([]string{"--ignore", "MCP001,MCP006", "-"}, strings.NewReader(piped), &stdout, &stderr); code != exitOK {
+		t.Fatalf("stdin with --ignore exit = %d, want 0 (stdout=%q stderr=%q)", code, stdout.String(), stderr.String())
+	}
+	if got := strings.TrimSpace(stdout.String()); got != "Checked 1 file: no issues found." {
+		t.Errorf("stdin clean output = %q, want %q", got, "Checked 1 file: no issues found.")
 	}
 }
